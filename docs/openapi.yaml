@@ -1,0 +1,2680 @@
+openapi: 3.0.3
+info:
+  title: API hệ thống quản lý khóa học, tư vấn và đăng ký học
+  version: 1.0.0
+  description: Sinh từ đặc tả 53 API (Tuần 3). Lỗi trả dạng {"error":{"code","message"}}. Danh sách phân trang bằng page, limit.
+servers:
+- url: http://localhost:8080/api/v1
+  description: Dev
+tags:
+- name: Auth
+- name: Accounts
+- name: Catalog
+- name: Courses
+- name: Teachers
+- name: Classes
+- name: Students
+- name: Public
+- name: Registrations
+- name: Chat
+- name: Conversations
+- name: Settings
+- name: Agent
+paths:
+  /auth/login:
+    post:
+      operationId: api_01_auth_post_auth
+      summary: 'API-01: Đăng nhập, trả JWT (hạn 8 giờ)'
+      tags:
+      - Auth
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /auth/me:
+    get:
+      operationId: api_02_auth_get_auth
+      summary: 'API-02: Thông tin tài khoản hiện tại'
+      tags:
+      - Auth
+      security:
+      - bearerAuth: []
+      description: 'Quyền: NV, QTV.'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Account'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /auth/password:
+    patch:
+      operationId: api_03_auth_patch_auth
+      summary: 'API-03: Đổi mật khẩu'
+      tags:
+      - Auth
+      security:
+      - bearerAuth: []
+      description: 'Quyền: NV, QTV.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangePasswordRequest'
+      responses:
+        '204':
+          description: Đã đổi
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /accounts:
+    get:
+      operationId: api_04_accounts_get_accounts
+      summary: 'API-04: Danh sách tài khoản'
+      tags:
+      - Accounts
+      security:
+      - bearerAuth: []
+      description: 'Quyền: QTV.'
+      parameters:
+      - name: role
+        in: query
+        schema:
+          type: string
+          enum:
+          - ADMIN
+          - STAFF
+      - name: isActive
+        in: query
+        schema:
+          type: boolean
+      - $ref: '#/components/parameters/page'
+      - $ref: '#/components/parameters/limit'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Account'
+                  meta:
+                    $ref: '#/components/schemas/PageMeta'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      operationId: api_05_accounts_post_accounts
+      summary: 'API-05: Tạo tài khoản'
+      tags:
+      - Accounts
+      security:
+      - bearerAuth: []
+      description: 'Quyền: QTV.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccountCreate'
+      responses:
+        '201':
+          description: Đã tạo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Account'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /accounts/{id}:
+    patch:
+      operationId: api_06_accounts_patch_accounts
+      summary: 'API-06: Sửa, đổi vai trò, khóa/mở tài khoản (không tự khóa chính mình)'
+      tags:
+      - Accounts
+      security:
+      - bearerAuth: []
+      description: 'Quyền: QTV.'
+      parameters:
+      - $ref: '#/components/parameters/id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccountUpdate'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Account'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /languages:
+    get:
+      operationId: api_07_catalog_get_languages
+      summary: 'API-07: Danh sách languages'
+      tags:
+      - Catalog
+      security: []
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Language'
+    post:
+      operationId: api_08_catalog_post_languages
+      summary: 'API-08: Tạo language'
+      tags:
+      - Catalog
+      security:
+      - bearerAuth: []
+      description: 'Quyền: QTV.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Language'
+      responses:
+        '201':
+          description: Đã tạo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Language'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /languages/{id}:
+    patch:
+      operationId: api_09_catalog_patch_languages
+      summary: 'API-09: Sửa language'
+      tags:
+      - Catalog
+      description: 'Trả IN_USE (409) nếu thay đổi làm hỏng dữ liệu đang được dùng. Quyền: QTV.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Language'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Language'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /programs:
+    get:
+      operationId: api_07_catalog_get_programs
+      summary: 'API-07: Danh sách programs'
+      tags:
+      - Catalog
+      security: []
+      parameters:
+      - $ref: '#/components/parameters/languageId'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Program'
+    post:
+      operationId: api_08_catalog_post_programs
+      summary: 'API-08: Tạo program'
+      tags:
+      - Catalog
+      security:
+      - bearerAuth: []
+      description: 'Quyền: QTV.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Program'
+      responses:
+        '201':
+          description: Đã tạo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Program'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /programs/{id}:
+    patch:
+      operationId: api_09_catalog_patch_programs
+      summary: 'API-09: Sửa program'
+      tags:
+      - Catalog
+      description: 'Trả IN_USE (409) nếu thay đổi làm hỏng dữ liệu đang được dùng. Quyền: QTV.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Program'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Program'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /levels:
+    get:
+      operationId: api_07_catalog_get_levels
+      summary: 'API-07: Danh sách levels'
+      tags:
+      - Catalog
+      security: []
+      parameters:
+      - $ref: '#/components/parameters/languageId'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Level'
+    post:
+      operationId: api_08_catalog_post_levels
+      summary: 'API-08: Tạo level'
+      tags:
+      - Catalog
+      security:
+      - bearerAuth: []
+      description: 'Quyền: QTV.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Level'
+      responses:
+        '201':
+          description: Đã tạo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Level'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /levels/{id}:
+    patch:
+      operationId: api_09_catalog_patch_levels
+      summary: 'API-09: Sửa level'
+      tags:
+      - Catalog
+      description: 'Trả IN_USE (409) nếu thay đổi làm hỏng dữ liệu đang được dùng. Quyền: QTV.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Level'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Level'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /courses:
+    get:
+      operationId: api_10_courses_get_courses
+      summary: 'API-10: Danh sách khóa (cả khóa ẩn)'
+      tags:
+      - Courses
+      security:
+      - bearerAuth: []
+      description: 'Quyền: NV, QTV.'
+      parameters:
+      - $ref: '#/components/parameters/languageId'
+      - $ref: '#/components/parameters/levelId'
+      - name: isActive
+        in: query
+        schema:
+          type: boolean
+      - $ref: '#/components/parameters/page'
+      - $ref: '#/components/parameters/limit'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Course'
+                  meta:
+                    $ref: '#/components/schemas/PageMeta'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      operationId: api_12_courses_post_courses
+      summary: 'API-12: Tạo khóa'
+      tags:
+      - Courses
+      security:
+      - bearerAuth: []
+      description: 'Quyền: QTV.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CourseWrite'
+      responses:
+        '201':
+          description: Đã tạo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Course'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /courses/{id}:
+    get:
+      operationId: api_11_courses_get_courses
+      summary: 'API-11: Chi tiết khóa'
+      tags:
+      - Courses
+      security:
+      - bearerAuth: []
+      description: 'Quyền: NV, QTV.'
+      parameters:
+      - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Course'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      operationId: api_13_courses_patch_courses
+      summary: 'API-13: Sửa khóa, ẩn/hiện khóa'
+      tags:
+      - Courses
+      security:
+      - bearerAuth: []
+      description: 'Quyền: QTV.'
+      parameters:
+      - $ref: '#/components/parameters/id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CourseWrite'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Course'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /teachers:
+    get:
+      operationId: api_14_teachers_get_teachers
+      summary: 'API-14: Danh sách giáo viên'
+      tags:
+      - Teachers
+      security:
+      - bearerAuth: []
+      description: 'Quyền: NV, QTV.'
+      parameters:
+      - $ref: '#/components/parameters/languageId'
+      - $ref: '#/components/parameters/page'
+      - $ref: '#/components/parameters/limit'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Teacher'
+                  meta:
+                    $ref: '#/components/schemas/PageMeta'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      operationId: api_15_teachers_post_teachers
+      summary: 'API-15: Tạo giáo viên và gán ngôn ngữ'
+      tags:
+      - Teachers
+      security:
+      - bearerAuth: []
+      description: 'Quyền: QTV.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TeacherWrite'
+      responses:
+        '201':
+          description: Đã tạo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Teacher'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /teachers/{id}:
+    patch:
+      operationId: api_16_teachers_patch_teachers
+      summary: 'API-16: Sửa hồ sơ, ngôn ngữ, ngừng hoạt động'
+      tags:
+      - Teachers
+      security:
+      - bearerAuth: []
+      description: 'Quyền: QTV.'
+      parameters:
+      - $ref: '#/components/parameters/id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TeacherWrite'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Teacher'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /classes:
+    get:
+      operationId: api_17_classes_get_classes
+      summary: 'API-17: Danh sách lớp kèm chỗ đã chiếm, còn lại'
+      tags:
+      - Classes
+      security:
+      - bearerAuth: []
+      description: 'Quyền: NV, QTV.'
+      parameters:
+      - name: courseId
+        in: query
+        schema:
+          type: integer
+      - name: status
+        in: query
+        schema:
+          type: string
+          enum:
+          - UPCOMING
+          - OPEN
+          - CLOSED
+      - $ref: '#/components/parameters/page'
+      - $ref: '#/components/parameters/limit'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Class'
+                  meta:
+                    $ref: '#/components/schemas/PageMeta'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      operationId: api_19_classes_post_classes
+      summary: 'API-19: Tạo lớp cùng lịch học'
+      tags:
+      - Classes
+      description: 'Lỗi TEACHER_SCHEDULE_CONFLICT (409), TEACHER_LANGUAGE_MISMATCH (422). Quyền: NV, QTV.'
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClassWrite'
+      responses:
+        '201':
+          description: Đã tạo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Class'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /classes/{id}:
+    get:
+      operationId: api_18_classes_get_classes
+      summary: 'API-18: Chi tiết lớp và lịch học'
+      tags:
+      - Classes
+      security:
+      - bearerAuth: []
+      description: 'Quyền: NV, QTV.'
+      parameters:
+      - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Class'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      operationId: api_20_classes_patch_classes
+      summary: 'API-20: Sửa lớp và lịch học'
+      tags:
+      - Classes
+      description: 'MAX_STUDENTS_TOO_LOW (409) khi sĩ số mới nhỏ hơn số chỗ đã chiếm. Quyền: NV, QTV.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClassWrite'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Class'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /classes/{id}/status:
+    patch:
+      operationId: api_21_classes_patch_classes
+      summary: 'API-21: Đổi trạng thái UPCOMING, OPEN, CLOSED'
+      tags:
+      - Classes
+      description: 'FULL không lưu, được suy ra. INVALID_STATUS_TRANSITION (409). Quyền: NV, QTV.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClassStatusUpdate'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Class'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /classes/{id}/registrations:
+    get:
+      operationId: api_22_classes_get_classes
+      summary: 'API-22: Danh sách phiếu của lớp'
+      tags:
+      - Classes
+      security:
+      - bearerAuth: []
+      description: 'Quyền: NV, QTV.'
+      parameters:
+      - $ref: '#/components/parameters/id'
+      - name: status
+        in: query
+        schema: &id001
+          type: string
+          enum:
+          - HOLD
+          - CONFIRMED
+          - CANCELLED
+          - EXPIRED
+      - $ref: '#/components/parameters/page'
+      - $ref: '#/components/parameters/limit'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Registration'
+                  meta:
+                    $ref: '#/components/schemas/PageMeta'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /students:
+    get:
+      operationId: api_23_students_get_students
+      summary: 'API-23: Danh sách học viên, tìm theo tên hoặc SĐT'
+      tags:
+      - Students
+      security:
+      - bearerAuth: []
+      description: 'Quyền: NV, QTV.'
+      parameters:
+      - name: q
+        in: query
+        schema:
+          type: string
+      - $ref: '#/components/parameters/page'
+      - $ref: '#/components/parameters/limit'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Student'
+                  meta:
+                    $ref: '#/components/schemas/PageMeta'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      operationId: api_25_students_post_students
+      summary: 'API-25: Tạo hồ sơ học viên'
+      tags:
+      - Students
+      security:
+      - bearerAuth: []
+      description: 'Quyền: NV, QTV.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StudentWrite'
+      responses:
+        '201':
+          description: Đã tạo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Student'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /students/{id}:
+    get:
+      operationId: api_24_students_get_students
+      summary: 'API-24: Hồ sơ học viên kèm lịch sử phiếu'
+      tags:
+      - Students
+      security:
+      - bearerAuth: []
+      description: 'Quyền: NV, QTV.'
+      parameters:
+      - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      operationId: api_26_students_patch_students
+      summary: 'API-26: Sửa hồ sơ học viên'
+      tags:
+      - Students
+      security:
+      - bearerAuth: []
+      description: 'Quyền: NV, QTV.'
+      parameters:
+      - $ref: '#/components/parameters/id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StudentWrite'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Student'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /public/courses:
+    get:
+      operationId: api_27_public_get_public
+      summary: 'API-27: Khóa đang kích hoạt'
+      tags:
+      - Public
+      security: []
+      parameters:
+      - $ref: '#/components/parameters/languageId'
+      - $ref: '#/components/parameters/levelId'
+      - name: programType
+        in: query
+        schema:
+          type: string
+      - $ref: '#/components/parameters/page'
+      - $ref: '#/components/parameters/limit'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Course'
+                  meta:
+                    $ref: '#/components/schemas/PageMeta'
+  /public/courses/{id}:
+    get:
+      operationId: api_28_public_get_public
+      summary: 'API-28: Chi tiết khóa'
+      tags:
+      - Public
+      security: []
+      parameters:
+      - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Course'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /public/classes:
+    get:
+      operationId: api_29_public_get_public
+      summary: 'API-29: Lớp đang mở, kèm số chỗ còn lại'
+      tags:
+      - Public
+      security: []
+      parameters:
+      - name: courseId
+        in: query
+        schema:
+          type: integer
+      - name: weekday
+        in: query
+        schema:
+          type: integer
+          minimum: 2
+          maximum: 8
+      - name: mode
+        in: query
+        schema:
+          type: string
+          enum:
+          - OFFLINE
+          - ONLINE
+      - $ref: '#/components/parameters/page'
+      - $ref: '#/components/parameters/limit'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/PublicClass'
+                  meta:
+                    $ref: '#/components/schemas/PageMeta'
+  /public/classes/{id}:
+    get:
+      operationId: api_30_public_get_public
+      summary: 'API-30: Chi tiết lớp, lịch học, giáo viên'
+      tags:
+      - Public
+      security: []
+      parameters:
+      - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicClass'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /registrations/check-eligibility:
+    post:
+      operationId: api_31_registrations_post_registrations
+      summary: 'API-31: Kiểm tra điều kiện đăng ký'
+      tags:
+      - Registrations
+      description: 'Chỉ đọc. Kiểm tra theo thứ tự: lớp tồn tại, OPEN và khóa kích hoạt, còn chỗ, không trùng (bước 4 chỉ khi NV, QTV gửi studentPhone).'
+      security:
+      - {}
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EligibilityRequest'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EligibilityResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /public/registrations/lookup:
+    post:
+      operationId: api_32_public_post_public
+      summary: 'API-32: Tra cứu trạng thái bằng mã phiếu và SĐT'
+      tags:
+      - Public
+      description: Sai trả AUTH_FAILED (403) cùng một thông báo; sai 3 lần/15 phút trả TOO_MANY_ATTEMPTS.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LookupRequest'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LookupResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooMany'
+  /registrations:
+    get:
+      operationId: api_33_registrations_get_registrations
+      summary: 'API-33: Danh sách phiếu'
+      tags:
+      - Registrations
+      security:
+      - bearerAuth: []
+      description: 'Quyền: NV, QTV.'
+      parameters:
+      - name: status
+        in: query
+        schema: *id001
+      - name: classId
+        in: query
+        schema:
+          type: integer
+      - name: source
+        in: query
+        schema:
+          type: string
+          enum:
+          - AGENT
+          - STAFF
+      - $ref: '#/components/parameters/page'
+      - $ref: '#/components/parameters/limit'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Registration'
+                  meta:
+                    $ref: '#/components/schemas/PageMeta'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      operationId: api_35_registrations_post_registrations
+      summary: 'API-35: Tạo phiếu giữ chỗ tại quầy (STAFF)'
+      tags:
+      - Registrations
+      description: 'Kiểm tra lại điều kiện trong giao dịch (BR-04). Quyền: NV, QTV.'
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StaffRegistrationCreate'
+      responses:
+        '201':
+          description: Đã tạo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Registration'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /registrations/{id}:
+    get:
+      operationId: api_34_registrations_get_registrations
+      summary: 'API-34: Chi tiết phiếu'
+      tags:
+      - Registrations
+      security:
+      - bearerAuth: []
+      description: 'Quyền: NV, QTV.'
+      parameters:
+      - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Registration'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /registrations/{id}/confirm:
+    post:
+      operationId: api_36_registrations_post_registrations
+      summary: 'API-36: Xác nhận chính thức HOLD -> CONFIRMED'
+      tags:
+      - Registrations
+      description: 'INVALID_STATUS_TRANSITION, REGISTRATION_EXPIRED (409). Không nhận X-Agent-Key (BR-11). Quyền: NV, QTV.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfirmRequest'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Registration'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /registrations/{id}/cancel:
+    post:
+      operationId: api_37_registrations_post_registrations
+      summary: 'API-37: Hủy phiếu HOLD -> CANCELLED'
+      tags:
+      - Registrations
+      security:
+      - bearerAuth: []
+      description: 'Quyền: NV, QTV.'
+      parameters:
+      - $ref: '#/components/parameters/id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancelRequest'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Registration'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /public/chat/sessions:
+    post:
+      operationId: api_38_chat_post_public
+      summary: 'API-38: Tạo phiên chat'
+      tags:
+      - Chat
+      security: []
+      responses:
+        '201':
+          description: Đã tạo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatSession'
+  /public/chat/sessions/{token}/messages:
+    post:
+      operationId: api_39_chat_post_public
+      summary: 'API-39: Gửi tin nhắn, Backend gọi Agent'
+      tags:
+      - Chat
+      security: []
+      parameters:
+      - $ref: '#/components/parameters/token'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChatMessageRequest'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatReply'
+        '503':
+          description: LLM_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    get:
+      operationId: api_40_chat_get_public
+      summary: 'API-40: Lịch sử tin nhắn (USER, ASSISTANT)'
+      tags:
+      - Chat
+      security: []
+      parameters:
+      - $ref: '#/components/parameters/token'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Message'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /conversations:
+    get:
+      operationId: api_41_conversations_get_conversations
+      summary: 'API-41: Danh sách hội thoại'
+      tags:
+      - Conversations
+      security:
+      - bearerAuth: []
+      description: 'Quyền: NV, QTV.'
+      parameters:
+      - name: status
+        in: query
+        schema:
+          type: string
+          enum:
+          - ACTIVE
+          - HANDED_OFF
+      - $ref: '#/components/parameters/page'
+      - $ref: '#/components/parameters/limit'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Conversation'
+                  meta:
+                    $ref: '#/components/schemas/PageMeta'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /conversations/{id}/messages:
+    get:
+      operationId: api_42_conversations_get_conversations
+      summary: 'API-42: Toàn bộ tin nhắn và lần gọi tool'
+      tags:
+      - Conversations
+      security:
+      - bearerAuth: []
+      description: 'Quyền: NV, QTV.'
+      parameters:
+      - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Message'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /conversations/{id}/claim:
+    post:
+      operationId: api_43_conversations_post_conversations
+      summary: 'API-43: Nhận xử lý hội thoại đã chuyển tiếp'
+      tags:
+      - Conversations
+      security:
+      - bearerAuth: []
+      description: 'Quyền: NV, QTV.'
+      parameters:
+      - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Conversation'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /settings:
+    get:
+      operationId: api_44_settings_get_settings
+      summary: 'API-44: Danh sách cấu hình'
+      tags:
+      - Settings
+      security:
+      - bearerAuth: []
+      description: 'Quyền: QTV.'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Setting'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /settings/{key}:
+    put:
+      operationId: api_45_settings_put_settings
+      summary: 'API-45: Đổi giá trị cấu hình'
+      tags:
+      - Settings
+      security:
+      - bearerAuth: []
+      description: 'Quyền: QTV.'
+      parameters:
+      - name: key
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SettingUpdate'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Setting'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /stats/overview:
+    get:
+      operationId: api_46_settings_get_stats
+      summary: 'API-46: Thống kê tổng quan'
+      tags:
+      - Settings
+      security:
+      - bearerAuth: []
+      description: 'Quyền: QTV.'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatsOverview'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /agent/courses/search:
+    get:
+      operationId: api_47_agent_get_agent
+      summary: 'API-47: Tìm khóa đang kích hoạt (tool tim_khoa_hoc)'
+      tags:
+      - Agent
+      security:
+      - agentKey: []
+      parameters:
+      - &id002
+        $ref: '#/components/parameters/conversationId'
+      - $ref: '#/components/parameters/languageId'
+      - $ref: '#/components/parameters/levelId'
+      - name: programType
+        in: query
+        schema:
+          type: string
+          enum:
+          - COMMUNICATION
+          - EXAM_PREP
+          - BUSINESS
+          - KIDS
+          - INTERPRETING
+      - name: q
+        in: query
+        schema:
+          type: string
+          maxLength: 100
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  courses:
+                    type: array
+                    maxItems: 5
+                    items:
+                      $ref: '#/components/schemas/AgentCourse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /agent/classes/recommend:
+    post:
+      operationId: api_48_agent_post_agent
+      summary: 'API-48: Gợi ý tối đa 3 lớp (tool goi_y_lop)'
+      tags:
+      - Agent
+      security:
+      - agentKey: []
+      parameters:
+      - *id002
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecommendRequest'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  classes:
+                    type: array
+                    maxItems: 3
+                    items:
+                      $ref: '#/components/schemas/RecommendedClass'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /agent/classes/{id}/availability:
+    get:
+      operationId: api_49_agent_get_agent
+      summary: 'API-49: Tình trạng lớp (tool kiem_tra_tinh_trang_lop)'
+      tags:
+      - Agent
+      description: studentPhone được chuẩn hóa; không ghi giá trị này vào access log (NFR-03).
+      security:
+      - agentKey: []
+      parameters:
+      - *id002
+      - $ref: '#/components/parameters/id'
+      - name: studentPhone
+        in: query
+        schema: &id026
+          type: string
+          pattern: ^(0|\+84)\d{9}$
+          example: 0912345678
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EligibilityResult'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /agent/registrations:
+    post:
+      operationId: api_50_agent_post_agent
+      summary: 'API-50: Tạo phiếu giữ chỗ (tool tao_phieu_giu_cho)'
+      tags:
+      - Agent
+      description: CONFIRMATION_REQUIRED, INVALID_STUDENT_INFO (422); CLASS_NOT_OPEN, CLASS_FULL, DUPLICATE_REGISTRATION, CONVERSATION_NOT_ACTIVE (409).
+      security:
+      - agentKey: []
+      parameters:
+      - *id002
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AgentRegistrationCreate'
+      responses:
+        '201':
+          description: Đã tạo phiếu HOLD
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegistrationCreated'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /agent/registrations/lookup:
+    post:
+      operationId: api_51_agent_post_agent
+      summary: 'API-51: Tra cứu trạng thái (tool tra_cuu_trang_thai)'
+      tags:
+      - Agent
+      security:
+      - agentKey: []
+      parameters:
+      - *id002
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LookupRequest'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LookupResult'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooMany'
+  /agent/handoff:
+    post:
+      operationId: api_52_agent_post_agent
+      summary: 'API-52: Chuyển nhân viên (tool chuyen_nhan_vien)'
+      tags:
+      - Agent
+      security:
+      - agentKey: []
+      parameters:
+      - *id002
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HandoffRequest'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Conversation'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /agent/conversations/{id}/messages:
+    post:
+      operationId: api_53_agent_post_agent
+      summary: 'API-53: Ghi nhật ký lần gọi tool'
+      tags:
+      - Agent
+      security:
+      - agentKey: []
+      parameters:
+      - $ref: '#/components/parameters/id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AgentLogRequest'
+      responses:
+        '201':
+          description: Đã ghi
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    agentKey:
+      type: apiKey
+      in: header
+      name: X-Agent-Key
+  parameters:
+    id:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+    page:
+      name: page
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    limit:
+      name: limit
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    token:
+      name: token
+      in: path
+      required: true
+      schema:
+        type: string
+    conversationId:
+      name: X-Conversation-Id
+      in: header
+      required: true
+      schema:
+        type: integer
+      description: Mọi lời gọi của Agent kèm conversationId
+    languageId:
+      name: languageId
+      in: query
+      schema:
+        type: integer
+    levelId:
+      name: levelId
+      in: query
+      schema:
+        type: integer
+  responses:
+    BadRequest:
+      description: VALIDATION_ERROR
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Unauthorized:
+      description: Chưa đăng nhập / AGENT_UNAUTHORIZED
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Forbidden:
+      description: Không đủ quyền
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotFound:
+      description: Không tìm thấy
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Conflict:
+      description: Vi phạm quy tắc nghiệp vụ
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Unprocessable:
+      description: Dữ liệu không hợp lệ
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    TooMany:
+      description: TOO_MANY_ATTEMPTS
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    Error:
+      type: object
+      required:
+      - error
+      properties:
+        error:
+          type: object
+          required:
+          - code
+          - message
+          properties:
+            code:
+              type: string
+              example: CLASS_FULL
+            message:
+              type: string
+    PageMeta:
+      type: object
+      properties:
+        page:
+          type: integer
+        limit:
+          type: integer
+        total:
+          type: integer
+    LoginRequest:
+      type: object
+      required:
+      - email
+      - password
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          format: password
+    LoginResponse:
+      type: object
+      properties:
+        accessToken:
+          type: string
+        expiresIn:
+          type: integer
+          example: 28800
+        account:
+          $ref: '#/components/schemas/Account'
+    ChangePasswordRequest:
+      type: object
+      required:
+      - currentPassword
+      - newPassword
+      properties:
+        currentPassword:
+          type: string
+        newPassword:
+          type: string
+          minLength: 8
+    Account:
+      type: object
+      properties:
+        id:
+          type: integer
+        email:
+          type: string
+        fullName:
+          type: string
+        role:
+          type: string
+          enum:
+          - ADMIN
+          - STAFF
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+    AccountCreate:
+      type: object
+      required:
+      - email
+      - password
+      - fullName
+      - role
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 8
+        fullName:
+          type: string
+        role:
+          type: string
+          enum:
+          - ADMIN
+          - STAFF
+    AccountUpdate:
+      type: object
+      properties:
+        fullName:
+          type: string
+        role:
+          type: string
+          enum:
+          - ADMIN
+          - STAFF
+        isActive:
+          type: boolean
+    Language:
+      type: object
+      properties:
+        id:
+          type: integer
+        code:
+          type: string
+          example: ZH
+        name:
+          type: string
+    Program:
+      type: object
+      properties:
+        id:
+          type: integer
+        languageId:
+          type: integer
+        name:
+          type: string
+        type:
+          type: string
+          enum:
+          - COMMUNICATION
+          - EXAM_PREP
+          - BUSINESS
+          - KIDS
+          - INTERPRETING
+    Level:
+      type: object
+      properties:
+        id:
+          type: integer
+        languageId:
+          type: integer
+        code:
+          type: string
+          example: HSK2
+        name:
+          type: string
+        rankOrder:
+          type: integer
+    Course:
+      type: object
+      properties:
+        id:
+          type: integer
+        programId: &id003
+          type: integer
+        levelId: &id004
+          type: integer
+        code: &id005
+          type: string
+        name: &id006
+          type: string
+        tuitionFee: &id007
+          type: number
+          example: 4000000
+        totalSessions: &id008
+          type: integer
+        sessionMinutes: &id009
+          type: integer
+        description: &id010
+          type: string
+        isActive: &id011
+          type: boolean
+    CourseWrite:
+      type: object
+      required:
+      - programId
+      - levelId
+      - code
+      - name
+      - tuitionFee
+      - totalSessions
+      - sessionMinutes
+      properties:
+        programId: *id003
+        levelId: *id004
+        code: *id005
+        name: *id006
+        tuitionFee: *id007
+        totalSessions: *id008
+        sessionMinutes: *id009
+        description: *id010
+        isActive: *id011
+    Teacher:
+      type: object
+      properties:
+        id:
+          type: integer
+        fullName: &id012
+          type: string
+        phone: &id013
+          type: string
+        email: &id014
+          type: string
+        bio: &id015
+          type: string
+        isActive: &id016
+          type: boolean
+        languageIds: &id017
+          type: array
+          items:
+            type: integer
+    TeacherWrite:
+      type: object
+      required:
+      - fullName
+      - languageIds
+      properties:
+        fullName: *id012
+        phone: *id013
+        email: *id014
+        bio: *id015
+        isActive: *id016
+        languageIds: *id017
+    Schedule:
+      type: object
+      required:
+      - weekday
+      - startTime
+      - endTime
+      properties:
+        weekday:
+          type: integer
+          minimum: 2
+          maximum: 8
+          description: 8 = Chủ nhật
+        startTime:
+          type: string
+          example: '18:00'
+        endTime:
+          type: string
+          example: '19:30'
+    Class:
+      type: object
+      properties:
+        id:
+          type: integer
+        courseId: &id018
+          type: integer
+        teacherId: &id019
+          type: integer
+          nullable: true
+        code: &id020
+          type: string
+          example: HSK2-T246-18
+        mode: &id021
+          type: string
+          enum:
+          - OFFLINE
+          - ONLINE
+        campus: &id022
+          type: string
+          nullable: true
+        startDate: &id023
+          type: string
+          format: date
+        maxStudents: &id024
+          type: integer
+        status:
+          type: string
+          enum:
+          - UPCOMING
+          - OPEN
+          - CLOSED
+        isFull:
+          type: boolean
+          description: Suy ra khi availableSeats = 0 (FR-05)
+        occupiedSeats:
+          type: integer
+        availableSeats:
+          type: integer
+        schedules: &id025
+          type: array
+          items:
+            $ref: '#/components/schemas/Schedule'
+    ClassWrite:
+      type: object
+      required:
+      - courseId
+      - code
+      - mode
+      - startDate
+      - maxStudents
+      - schedules
+      properties:
+        courseId: *id018
+        teacherId: *id019
+        code: *id020
+        mode: *id021
+        campus: *id022
+        startDate: *id023
+        maxStudents: *id024
+        schedules: *id025
+    ClassStatusUpdate:
+      type: object
+      required:
+      - status
+      properties:
+        status:
+          type: string
+          enum:
+          - UPCOMING
+          - OPEN
+          - CLOSED
+    PublicClass:
+      type: object
+      properties:
+        id:
+          type: integer
+        code:
+          type: string
+        courseName:
+          type: string
+        teacherName:
+          type: string
+        mode:
+          type: string
+        campus:
+          type: string
+        startDate:
+          type: string
+          format: date
+        tuitionFee:
+          type: number
+        availableSeats:
+          type: integer
+        schedules:
+          type: array
+          items:
+            $ref: '#/components/schemas/Schedule'
+    Student:
+      type: object
+      properties:
+        id:
+          type: integer
+        fullName:
+          type: string
+        phone:
+          type: string
+        email:
+          type: string
+        declaredLevelId:
+          type: integer
+          nullable: true
+        goal:
+          type: string
+        availabilityNote:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+    StudentWrite:
+      type: object
+      required:
+      - fullName
+      - phone
+      properties:
+        fullName:
+          type: string
+          minLength: 2
+          maxLength: 100
+        phone: *id026
+        email:
+          type: string
+          format: email
+        declaredLevelId:
+          type: integer
+        goal:
+          type: string
+          maxLength: 255
+        availabilityNote:
+          type: string
+          maxLength: 255
+    StudentDetail:
+      allOf:
+      - $ref: '#/components/schemas/Student'
+      - type: object
+        properties:
+          registrations:
+            type: array
+            items:
+              $ref: '#/components/schemas/Registration'
+    Registration:
+      type: object
+      properties:
+        id:
+          type: integer
+        code:
+          type: string
+          example: GC-261221-A7K2
+        studentId:
+          type: integer
+        classId:
+          type: integer
+        classCode:
+          type: string
+        source:
+          type: string
+          enum:
+          - AGENT
+          - STAFF
+        status: *id001
+        contactFullName:
+          type: string
+        contactEmail:
+          type: string
+        holdAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+        confirmedAt:
+          type: string
+          format: date-time
+          nullable: true
+        confirmedBy:
+          type: integer
+          nullable: true
+        cancelledAt:
+          type: string
+          format: date-time
+          nullable: true
+        cancelReason:
+          type: string
+          nullable: true
+        conversationId:
+          type: integer
+          nullable: true
+        note:
+          type: string
+          nullable: true
+    StudentInfo:
+      type: object
+      required:
+      - fullName
+      - phone
+      - email
+      properties:
+        fullName:
+          type: string
+          minLength: 2
+          maxLength: 100
+        phone: *id026
+        email:
+          type: string
+          format: email
+    EligibilityRequest:
+      type: object
+      required:
+      - classId
+      properties:
+        classId:
+          type: integer
+        studentPhone:
+          type: string
+          pattern: ^(0|\+84)\d{9}$
+          example: 0912345678
+          description: Chỉ NV, QTV dùng để kiểm tra trùng; khi gọi công khai bị bỏ qua
+    AlternativeClass:
+      type: object
+      properties:
+        id:
+          type: integer
+        code:
+          type: string
+        availableSeats:
+          type: integer
+    EligibilityResult:
+      type: object
+      required:
+      - eligible
+      properties:
+        eligible:
+          type: boolean
+        reasonCode:
+          type: string
+          enum:
+          - CLASS_NOT_OPEN
+          - CLASS_FULL
+          - DUPLICATE_REGISTRATION
+        availableSeats:
+          type: integer
+        holdHours:
+          type: integer
+          example: 48
+        alternatives:
+          type: array
+          maxItems: 3
+          items:
+            $ref: '#/components/schemas/AlternativeClass'
+    LookupRequest:
+      type: object
+      required:
+      - code
+      - phone
+      properties:
+        code:
+          type: string
+          pattern: ^GC-[0-9]{6}-[A-Z0-9]{4}$
+        phone: *id026
+    LookupResult:
+      type: object
+      properties:
+        code:
+          type: string
+        status: *id001
+        className:
+          type: string
+        expiresAt:
+          type: string
+          format: date-time
+        maskedPhone:
+          type: string
+          example: 0912***678
+    StaffRegistrationCreate:
+      type: object
+      required:
+      - classId
+      - student
+      properties:
+        classId:
+          type: integer
+        student:
+          $ref: '#/components/schemas/StudentInfo'
+    ConfirmRequest:
+      type: object
+      properties:
+        note:
+          type: string
+          maxLength: 255
+    CancelRequest:
+      type: object
+      required:
+      - reason
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 255
+    ChatSession:
+      type: object
+      properties:
+        sessionToken:
+          type: string
+        conversationId:
+          type: integer
+    ChatMessageRequest:
+      type: object
+      required:
+      - content
+      properties:
+        content:
+          type: string
+          minLength: 1
+          maxLength: 2000
+    ChatReply:
+      type: object
+      properties:
+        reply:
+          type: string
+        conversationStatus:
+          type: string
+          enum:
+          - ACTIVE
+          - HANDED_OFF
+    Message:
+      type: object
+      properties:
+        id:
+          type: integer
+        role:
+          type: string
+          enum:
+          - USER
+          - ASSISTANT
+          - TOOL
+        content:
+          type: string
+          nullable: true
+        toolName:
+          type: string
+          nullable: true
+        toolArgs:
+          type: object
+          nullable: true
+        toolResult:
+          type: object
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+    Conversation:
+      type: object
+      properties:
+        id:
+          type: integer
+        studentId:
+          type: integer
+          nullable: true
+        assignedTo:
+          type: integer
+          nullable: true
+        status:
+          type: string
+          enum:
+          - ACTIVE
+          - HANDED_OFF
+        handoffReason:
+          type: string
+          nullable: true
+        contactPhone:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    Setting:
+      type: object
+      properties:
+        key:
+          type: string
+          example: hold_hours
+        value:
+          type: string
+          example: '48'
+        description:
+          type: string
+    SettingUpdate:
+      type: object
+      required:
+      - value
+      properties:
+        value:
+          type: string
+          description: 'hold_hours: 1 đến 168'
+    StatsOverview:
+      type: object
+      properties:
+        registrationsByStatus:
+          type: object
+          additionalProperties:
+            type: integer
+        fullClasses:
+          type: integer
+        expiredRate:
+          type: number
+        handedOffConversations:
+          type: integer
+    AgentCourse:
+      type: object
+      properties:
+        id:
+          type: integer
+        code:
+          type: string
+        name:
+          type: string
+        language:
+          type: string
+        level:
+          type: string
+        programType:
+          type: string
+        tuitionFee:
+          type: number
+        totalSessions:
+          type: integer
+        sessionMinutes:
+          type: integer
+        nextStartDate:
+          type: string
+          format: date
+          nullable: true
+        openClassCount:
+          type: integer
+    RecommendRequest:
+      type: object
+      required:
+      - languageId
+      - levelId
+      properties:
+        languageId:
+          type: integer
+        levelId:
+          type: integer
+        goal:
+          type: string
+          maxLength: 255
+        weekdays:
+          type: array
+          items:
+            type: integer
+            minimum: 2
+            maximum: 8
+        fromTime:
+          type: string
+          pattern: ^([01]\d|2[0-3]):[0-5]\d$
+        toTime:
+          type: string
+          pattern: ^([01]\d|2[0-3]):[0-5]\d$
+    RecommendedClass:
+      type: object
+      properties:
+        classId:
+          type: integer
+        code:
+          type: string
+        courseName:
+          type: string
+        schedules:
+          type: array
+          items:
+            $ref: '#/components/schemas/Schedule'
+        teacherName:
+          type: string
+        mode:
+          type: string
+        campus:
+          type: string
+        startDate:
+          type: string
+          format: date
+        tuitionFee:
+          type: number
+        availableSeats:
+          type: integer
+    AgentRegistrationCreate:
+      type: object
+      required:
+      - classId
+      - student
+      - confirmed
+      properties:
+        classId:
+          type: integer
+        student:
+          $ref: '#/components/schemas/StudentInfo'
+        confirmed:
+          type: boolean
+          description: Tool Executor chỉ gửi true khi Guardrails G1 đạt (BR-05)
+    RegistrationCreated:
+      type: object
+      properties:
+        code:
+          type: string
+        status:
+          type: string
+          enum:
+          - HOLD
+        expiresAt:
+          type: string
+          format: date-time
+        class:
+          type: object
+          properties:
+            code:
+              type: string
+            courseName:
+              type: string
+            startDate:
+              type: string
+              format: date
+            tuitionFee:
+              type: number
+    HandoffRequest:
+      type: object
+      required:
+      - reason
+      properties:
+        reason:
+          type: string
+          enum:
+          - OUT_OF_SCOPE
+          - PAYMENT_REQUEST
+          - RULE_OVERRIDE
+          - AUTH_FAILED
+          - REPEATED_MISUNDERSTANDING
+          - OTHER
+        note:
+          type: string
+          maxLength: 255
+        contactPhone:
+          type: string
+          pattern: ^(0|\+84)\d{9}$
+          example: 0912345678
+          description: Bắt buộc nếu hội thoại chưa có SĐT
+    AgentLogRequest:
+      type: object
+      required:
+      - role
+      properties:
+        role:
+          type: string
+          enum:
+          - TOOL
+        toolName:
+          type: string
+        toolArgs:
+          type: object
+        toolResult:
+          type: object

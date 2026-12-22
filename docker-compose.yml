@@ -1,0 +1,95 @@
+# Chạy ngay (chưa cần code):      docker compose up -d
+#   -> db (PostgreSQL) + migrate (Flyway tạo 14 bảng + dữ liệu mẫu) + adminer (xem CSDL)
+# Khi đã có code backend, agent, frontend:       docker compose --profile app up -d --build
+name: ttnn
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      TZ: Asia/Ho_Chi_Minh
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  migrate:
+    image: flyway/flyway:10-alpine
+    command: migrate
+    environment:
+      FLYWAY_URL: jdbc:postgresql://db:5432/${POSTGRES_DB}
+      FLYWAY_USER: ${POSTGRES_USER}
+      FLYWAY_PASSWORD: ${POSTGRES_PASSWORD}
+      FLYWAY_LOCATIONS: ${FLYWAY_LOCATIONS}
+    volumes:
+      - ./database/migrations:/flyway/sql/migrations:ro
+      - ./database/seed:/flyway/sql/seed:ro
+    depends_on:
+      db:
+        condition: service_healthy
+
+  adminer:
+    image: adminer:4
+    ports:
+      - "8081:8080"
+    depends_on:
+      - db
+
+  backend:
+    profiles: ["app"]
+    build: ./backend
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_EXPIRES_HOURS: ${JWT_EXPIRES_HOURS}
+      AGENT_API_KEY: ${AGENT_API_KEY}
+      AGENT_SERVICE_URL: http://agent:8000
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS}
+      OPENAPI_PATH: /app/docs/openapi.yaml
+    volumes:
+      - ./docs:/app/docs:ro
+    ports:
+      - "8080:8080"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  agent:
+    profiles: ["app"]
+    build: ./agent-service
+    environment:
+      BACKEND_URL: http://backend:8080/api/v1
+      AGENT_API_KEY: ${AGENT_API_KEY}
+      LLM_PROVIDER: ${LLM_PROVIDER}
+      LLM_MODEL: ${LLM_MODEL}
+      LLM_API_KEY: ${LLM_API_KEY}
+      LLM_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS}
+      LLM_TEMPERATURE: ${LLM_TEMPERATURE}
+      MAX_TOOL_ROUNDS: ${MAX_TOOL_ROUNDS}
+      CONTEXT_MESSAGES: ${CONTEXT_MESSAGES}
+    ports:
+      - "8000:8000"
+    depends_on:
+      - backend
+
+  frontend:
+    profiles: ["app"]
+    build:
+      context: ./frontend
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL}
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+
+volumes:
+  pgdata:
