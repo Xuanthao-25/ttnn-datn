@@ -1,6 +1,6 @@
 # Chạy ngay (chưa cần code):      docker compose up -d
 #   -> db (PostgreSQL) + migrate (Flyway tạo 14 bảng + dữ liệu mẫu) + adminer (xem CSDL)
-# Khi đã có code backend, agent, frontend:       docker compose --profile app up -d --build
+# Khi đã có code backend, agent (Node.js + OpenAI), frontend (Angular):       docker compose --profile app up -d --build
 name: ttnn
 
 services:
@@ -64,15 +64,14 @@ services:
 
   agent:
     profiles: ["app"]
-    build: ./agent-service
+    build: ./agent-service        # Node.js + thư viện openai
     environment:
+      PORT: 8000
       BACKEND_URL: http://backend:8080/api/v1
       AGENT_API_KEY: ${AGENT_API_KEY}
-      LLM_PROVIDER: ${LLM_PROVIDER}
-      LLM_MODEL: ${LLM_MODEL}
-      LLM_API_KEY: ${LLM_API_KEY}
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+      OPENAI_MODEL: ${OPENAI_MODEL}
       LLM_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS}
-      LLM_TEMPERATURE: ${LLM_TEMPERATURE}
       MAX_TOOL_ROUNDS: ${MAX_TOOL_ROUNDS}
       CONTEXT_MESSAGES: ${CONTEXT_MESSAGES}
     ports:
@@ -82,12 +81,9 @@ services:
 
   frontend:
     profiles: ["app"]
-    build:
-      context: ./frontend
-      args:
-        VITE_API_BASE_URL: ${VITE_API_BASE_URL}
+    build: ./frontend             # Angular: ng build rồi phục vụ bằng nginx
     ports:
-      - "5173:80"
+      - "4200:80"
     depends_on:
       - backend
 
