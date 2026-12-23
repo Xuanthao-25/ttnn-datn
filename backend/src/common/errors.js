@@ -66,6 +66,9 @@ export function errorHandler(err, req, res, next) {
   if (err?.code === '23503') {
     return res.status(400).json(errorBody('VALIDATION_ERROR', 'Dữ liệu tham chiếu không tồn tại hoặc đang được sử dụng'));
   }
+  if (err?.code === '22021') { // chuỗi chứa ký tự CSDL không lưu được, ví dụ NUL (%00)
+    return res.status(400).json(errorBody('VALIDATION_ERROR', 'Dữ liệu chứa ký tự không hợp lệ'));
+  }
   console.error(err);
   return res.status(500).json(errorBody('INTERNAL_ERROR', 'Lỗi hệ thống'));
 }

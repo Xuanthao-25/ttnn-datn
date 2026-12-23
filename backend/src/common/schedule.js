@@ -13,9 +13,9 @@ export const weekdayOf = (dateStr) => {
   return d === 0 ? 8 : d + 1;
 };
 
-/** Chuỗi có đúng là ngày lịch hợp lệ không (loại 2027-02-30). */
+/** Chuỗi có đúng là ngày lịch hợp lệ không (loại 2027-02-30 và năm 0000 mà PostgreSQL không nhận). */
 export const isValidDate = (s) => {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s) || s.startsWith('0000')) return false;
   const d = parseDate(s);
   return !Number.isNaN(d.getTime()) && formatDate(d) === s;
 };

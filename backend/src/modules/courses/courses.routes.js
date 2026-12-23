@@ -14,7 +14,7 @@ const CourseCreate = z.object({
   levelId: int.min(1),
   code: z.string().trim().min(1).max(30),
   name: z.string().trim().min(1).max(150),
-  tuitionFee: int.min(0).max(9_999_999_999_999), // NUMERIC(12,0)
+  tuitionFee: int.min(0).max(999_999_999_999), // NUMERIC(12,0)
   totalSessions: int.min(1).max(2147483647),
   sessionMinutes: int.min(1).max(2147483647),
   description: z.string().max(5000).nullable().optional(),
