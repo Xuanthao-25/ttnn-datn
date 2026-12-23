@@ -19,6 +19,10 @@ export const insert = async ({ email, passwordHash, fullName, role }, client) =>
   (await run(client, `INSERT INTO accounts (email, password_hash, full_name, role) VALUES ($1,$2,$3,$4) RETURNING ${COLS}`,
     [email, passwordHash, fullName, role])).rows[0];
 
+/** Khóa mọi QTV đang hoạt động, để hai yêu cầu đồng thời không cùng hạ quyền hoặc khóa hai QTV cuối cùng. */
+export const lockActiveAdminIds = async (client) =>
+  (await run(client, "SELECT id FROM accounts WHERE role = 'ADMIN' AND is_active ORDER BY id FOR UPDATE")).rows.map((r) => r.id);
+
 export const lockById = async (id, client) =>
   (await run(client, `SELECT ${COLS} FROM accounts WHERE id = $1 FOR UPDATE`, [id])).rows[0] ?? null;
 

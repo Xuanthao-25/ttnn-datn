@@ -1,3 +1,4 @@
+import { REGISTRATION_STATUS_SQL } from '../../common/registrationStatus.js';
 import { query } from '../../db/pool.js';
 
 const COLS = 'id, declared_level_id, full_name, phone, email, goal, availability_note, created_at';
@@ -34,7 +35,7 @@ export const update = async (id, s, client) =>
   [id, s.fullName, s.phone, s.email, s.declaredLevelId, s.goal, s.availabilityNote])).rows[0];
 
 export const listRegistrations = async (studentId) =>
-  (await query(`SELECT r.id, r.code, r.student_id, r.class_id, c.code AS class_code, r.source, r.status,
+  (await query(`SELECT r.id, r.code, r.student_id, r.class_id, c.code AS class_code, r.source, ${REGISTRATION_STATUS_SQL} AS status,
        r.contact_full_name, r.contact_email, r.hold_at, r.expires_at, r.confirmed_at, r.confirmed_by,
        r.cancelled_at, r.cancel_reason, r.conversation_id, r.note
      FROM registrations r JOIN classes c ON c.id = r.class_id

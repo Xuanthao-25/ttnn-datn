@@ -12,12 +12,4 @@ agent-service/node_modules/
 frontend/.angular/
 frontend/dist/
 
-frontend/node_modules/
-agent-service/node_modules/
-frontend/.angular/
-frontend/dist/
-
-frontend/node_modules/
-agent-service/node_modules/
-frontend/.angular/
-frontend/dist/
+CLAUDE.md

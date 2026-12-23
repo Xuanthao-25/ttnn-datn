@@ -37,6 +37,7 @@ Mã lỗi trả dạng `{"error":{"code","message"}}`. Cột **HTTP** là mã mo
 | 05 | Sai: trùng email (gửi lại yêu cầu đúng) | POST `/accounts` | admin | như trường hợp đúng | 409 `DUPLICATE_VALUE` | api05-sai2 |
 | 06 | Đúng: khóa tài khoản kiểm thử | PATCH `/accounts/{id}` | admin | `{"isActive":false}` | 200, `isActive` là false; token cũ của tài khoản này gọi `/auth/me` trả 401 | api06-dung |
 | 06 | Sai: tự khóa chính mình | PATCH `/accounts/1` | admin | `{"isActive":false}` | 403 `FORBIDDEN` | api06-sai |
+| 06 | Sai: hạ quyền QTV đang hoạt động cuối cùng (chỉ có một QTV) | PATCH `/accounts/1` | admin | `{"role":"STAFF"}` | 403 `FORBIDDEN` | api06-sai2 |
 
 ## 3. Danh mục (Catalog)
 
@@ -63,6 +64,8 @@ Mã lỗi trả dạng `{"error":{"code","message"}}`. Cột **HTTP** là mã mo
 | 12 | Sai: trình độ khác ngôn ngữ chương trình | POST `/courses` | admin | như trên nhưng `"levelId":1,"code":"ZH-X"` | 400, `fields` có `levelId` | api12-sai |
 | 13 | Đúng: ẩn khóa | PATCH `/courses/{id ZH-HSK3}` | admin | `{"isActive":false}` | 200, các trường khác giữ nguyên | api13-dung |
 | 13 | Sai: đổi sang trình độ khác ngôn ngữ | PATCH `/courses/{id ZH-HSK3}` | admin | `{"levelId":1}` | 400 | api13-sai |
+| 13 | Sai: đổi ngôn ngữ của khóa đã có lớp | PATCH `/courses/1` | admin | `{"programId":1,"levelId":1}` | 409 `IN_USE` | api13-sai2 |
+| 13 | Sai: tăng số buổi làm trùng lịch giáo viên (chạy sau `api19-dung2`) | PATCH `/courses/1` | admin | `{"totalSessions":400}` | 409 `TEACHER_SCHEDULE_CONFLICT` | api13-sai3 |
 
 ## 5. Giáo viên (Teachers)
 
@@ -75,6 +78,8 @@ Mã lỗi trả dạng `{"error":{"code","message"}}`. Cột **HTTP** là mã mo
 | 15 | Sai: ngôn ngữ không tồn tại | POST `/teachers` | admin | `{"fullName":"A","languageIds":[999]}` | 400 | api15-sai2 |
 | 16 | Đúng | PATCH `/teachers/{id}` | admin | `{"languageIds":[1,3]}` | 200, `languageIds` là `[1,3]` | api16-dung |
 | 16 | Sai: không có | PATCH `/teachers/999` | admin | `{"bio":"x"}` | 404 | api16-sai |
+| 16 | Sai: ngừng giáo viên đang có lớp chưa đóng | PATCH `/teachers/1` | admin | `{"isActive":false}` | 409 `IN_USE` | api16-sai2 |
+| 16 | Sai: bỏ ngôn ngữ đang dùng ở lớp chưa đóng | PATCH `/teachers/1` | admin | `{"languageIds":[1]}` | 409 `IN_USE` | api16-sai3 |
 
 ## 6. Lớp học (Classes)
 
@@ -85,14 +90,17 @@ Mã lỗi trả dạng `{"error":{"code","message"}}`. Cột **HTTP** là mã mo
 | 18 | Đúng | GET `/classes/2` | staff | | 200, có `schedules` giờ dạng `HH:mm` | api18-dung |
 | 18 | Sai | GET `/classes/999` | staff | | 404 `CLASS_NOT_FOUND` | api18-sai |
 | 19 | Đúng: lớp chưa có giáo viên | POST `/classes` | staff | `{"courseId":1,"code":"HSK1-KT-01","mode":"OFFLINE","campus":"Cơ sở 1","startDate":"{ngày}","maxStudents":15,"schedules":[{"weekday":7,"startTime":"08:00","endTime":"09:30"}]}` | 201, `status` UPCOMING, `teacherId` null (ghi lại `id`) | api19-dung |
+| 19 | Đúng: lớp có giáo viên, khác thời kỳ với lớp 1 | POST `/classes` | staff | `{"courseId":1,"teacherId":1,"code":"HSK1-KT-05","mode":"ONLINE","startDate":"2028-01-03","maxStudents":10,"schedules":[{"weekday":2,"startTime":"18:00","endTime":"19:30"}]}` | 201 (ghi lại `id`) | api19-dung2 |
 | 19 | Sai: giáo viên dạy tiếng Anh cho khóa tiếng Trung | POST `/classes` | staff | như trên, `"code":"HSK1-KT-02","teacherId":3` | 422 `TEACHER_LANGUAGE_MISMATCH` | api19-sai |
 | 19 | Sai: trùng lịch giáo viên 1 | POST `/classes` | staff | `{"courseId":1,"teacherId":1,"code":"HSK1-KT-03","mode":"ONLINE","startDate":"{ngày khai giảng của lớp 1}","maxStudents":10,"schedules":[{"weekday":2,"startTime":"18:30","endTime":"20:00"}]}` | 409 `TEACHER_SCHEDULE_CONFLICT` | api19-sai2 |
 | 19 | Sai: OFFLINE thiếu `campus` | POST `/classes` | staff | như trường hợp đúng, bỏ `campus`, `"code":"HSK1-KT-04"` | 400 | api19-sai3 |
 | 20 | Đúng | PATCH `/classes/{id lớp mới}` | staff | `{"maxStudents":20}` | 200, các trường khác giữ nguyên | api20-dung |
 | 20 | Sai: sĩ số thấp hơn số chỗ đã chiếm | PATCH `/classes/2` | staff | `{"maxStudents":2}` | 409 `MAX_STUDENTS_TOO_LOW` | api20-sai |
 | 21 | Đúng | PATCH `/classes/{id lớp mới}/status` | staff | `{"status":"CLOSED"}` | 200 | api21-dung |
+| 21 | Đúng: mở lớp có giáo viên hợp lệ | PATCH `/classes/{id HSK1-KT-05}/status` | staff | `{"status":"OPEN"}` | 200, `status` là OPEN | api21-dung2 |
 | 21 | Sai: mở lớp chưa có giáo viên | PATCH `/classes/6/status` | staff | `{"status":"OPEN"}` | 409 `INVALID_STATUS_TRANSITION` | api21-sai |
 | 22 | Đúng | GET `/classes/2/registrations?status=HOLD` | staff | | 200, có `items`, `meta` | api22-dung |
+| 22 | Đúng: phiếu HOLD quá hạn tính là EXPIRED | GET `/classes/1/registrations?status=EXPIRED` | staff | | 200, có phiếu `GC-261218-J9K0` trạng thái EXPIRED | api22-dung2 |
 | 22 | Sai: lớp không có | GET `/classes/999/registrations` | staff | | 404 `CLASS_NOT_FOUND` | api22-sai |
 
 ## 7. Học viên (Students)
@@ -102,6 +110,7 @@ Mã lỗi trả dạng `{"error":{"code","message"}}`. Cột **HTTP** là mã mo
 | 23 | Đúng: tìm theo SĐT dạng +84 | GET `/students?q=%2B84901000001` | staff | | 200, thấy học viên `0901000001` | api23-dung |
 | 23 | Sai: `limit` bằng 0 | GET `/students?limit=0` | staff | | 400 | api23-sai |
 | 24 | Đúng | GET `/students/1` | staff | | 200, có mảng `registrations` | api24-dung |
+| 24 | Đúng: phiếu quá hạn trong lịch sử | GET `/students/5` | staff | | 200, phiếu `GC-261218-J9K0` có `status` EXPIRED | api24-dung2 |
 | 24 | Sai | GET `/students/999` | staff | | 404 | api24-sai |
 | 25 | Đúng: SĐT +84 được chuẩn hóa | POST `/students` | staff | `{"fullName":"Nguyễn Kiểm Thử","phone":"+84912345678","email":"kt@example.com"}` | 201, `phone` là `0912345678` (ghi lại `id`) | api25-dung |
 | 25 | Sai: SĐT sai định dạng | POST `/students` | staff | `{"fullName":"Nguyễn Kiểm Thử","phone":"123"}` | 422 `INVALID_STUDENT_INFO` | api25-sai |

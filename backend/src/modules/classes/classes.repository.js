@@ -1,3 +1,4 @@
+import { REGISTRATION_STATUS_SQL } from '../../common/registrationStatus.js';
 import { query } from '../../db/pool.js';
 
 const run = (client, text, params) => (client ?? { query }).query(text, params);
@@ -30,9 +31,13 @@ export const lockTeacher = async (id, client) =>
        ARRAY(SELECT language_id FROM teacher_languages WHERE teacher_id = t.id) AS language_ids
      FROM teachers t WHERE id = $1 FOR UPDATE`, [id])).rows[0] ?? null;
 
-export const findCourse = async (id, client) =>
+/**
+ * Đọc khóa học và khóa chia sẻ dòng của nó, để API-13 không đổi ngôn ngữ hoặc số buổi giữa lúc kiểm tra và ghi lớp.
+ * Thứ tự khóa chung: khóa học trước, giáo viên sau (tránh deadlock).
+ */
+export const lockCourseShared = async (id, client) =>
   (await run(client, `SELECT c.id, c.total_sessions, p.language_id
-     FROM courses c JOIN programs p ON p.id = c.program_id WHERE c.id = $1`, [id])).rows[0] ?? null;
+     FROM courses c JOIN programs p ON p.id = c.program_id WHERE c.id = $1 FOR SHARE OF c`, [id])).rows[0] ?? null;
 
 /** Các lớp khác (không CLOSED) của giáo viên, kèm số buổi của khóa để tính ngày kết thúc. */
 export const teacherActiveClasses = async (teacherId, excludeClassId, client) =>
@@ -40,6 +45,15 @@ export const teacherActiveClasses = async (teacherId, excludeClassId, client) =>
      FROM classes c JOIN courses co ON co.id = c.course_id
      WHERE c.teacher_id = $1 AND c.status <> 'CLOSED' AND ($2::int IS NULL OR c.id <> $2)`,
   [teacherId, excludeClassId ?? null])).rows;
+
+/** Các lớp chưa CLOSED, đã có giáo viên của một khóa (API-13). */
+export const assignedOpenClassesOfCourse = async (courseId, client) =>
+  (await run(client, `SELECT id, teacher_id, start_date FROM classes
+     WHERE course_id = $1 AND status <> 'CLOSED' AND teacher_id IS NOT NULL ORDER BY id`, [courseId])).rows;
+
+/** Khóa nhiều giáo viên theo thứ tự id để không deadlock. */
+export const lockTeachers = (ids, client) =>
+  run(client, 'SELECT id FROM teachers WHERE id = ANY($1::int[]) ORDER BY id FOR UPDATE', [ids]);
 
 export const insert = async (c, client) =>
   (await run(client, `INSERT INTO classes (course_id, teacher_id, code, mode, campus, start_date, max_students, status)
@@ -74,10 +88,11 @@ export const classExists = async (id) =>
   (await query('SELECT 1 FROM classes WHERE id = $1', [id])).rowCount > 0;
 
 export async function listRegistrations({ classId, status, limit, offset }) {
-  const where = 'FROM registrations r JOIN classes c ON c.id = r.class_id WHERE r.class_id = $1 AND ($2::text IS NULL OR r.status = $2)';
+  const where = `FROM registrations r JOIN classes c ON c.id = r.class_id
+    WHERE r.class_id = $1 AND ($2::text IS NULL OR (${REGISTRATION_STATUS_SQL}) = $2)`;
   const params = [classId, status ?? null];
   const [items, total] = await Promise.all([
-    query(`SELECT r.id, r.code, r.student_id, r.class_id, c.code AS class_code, r.source, r.status,
+    query(`SELECT r.id, r.code, r.student_id, r.class_id, c.code AS class_code, r.source, ${REGISTRATION_STATUS_SQL} AS status,
          r.contact_full_name, r.contact_email, r.hold_at, r.expires_at, r.confirmed_at, r.confirmed_by,
          r.cancelled_at, r.cancel_reason, r.conversation_id, r.note
        ${where} ORDER BY r.hold_at DESC, r.id DESC LIMIT $3 OFFSET $4`, [...params, limit, offset]),
