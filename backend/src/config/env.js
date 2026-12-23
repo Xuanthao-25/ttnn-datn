@@ -8,7 +8,7 @@ export const env = {
   jwtExpiresHours: num(process.env.JWT_EXPIRES_HOURS, 8),
   agentApiKey: process.env.AGENT_API_KEY ?? 'dev-agent-key',
   agentServiceUrl: process.env.AGENT_SERVICE_URL ?? 'http://localhost:8000',
-  corsOrigins: (process.env.CORS_ALLOWED_ORIGINS ?? 'http://localhost:5173').split(',').map((s) => s.trim()),
+  corsOrigins: (process.env.CORS_ALLOWED_ORIGINS ?? 'http://localhost:4200').split(',').map((s) => s.trim()),
   openapiPath: process.env.OPENAPI_PATH ?? '../docs/openapi.yaml',
   lookupMaxAttempts: num(process.env.LOOKUP_MAX_ATTEMPTS, 3), // BR-07
   lookupWindowMinutes: num(process.env.LOOKUP_WINDOW_MINUTES, 15),

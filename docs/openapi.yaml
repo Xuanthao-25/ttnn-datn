@@ -554,6 +554,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /teachers:
     get:
       operationId: api_14_teachers_get_teachers
@@ -1819,7 +1821,7 @@ components:
         type: integer
   responses:
     BadRequest:
-      description: VALIDATION_ERROR
+      description: VALIDATION_ERROR (sai định dạng body, params, query; khóa ngoại không tồn tại)
       content:
         application/json:
           schema:
@@ -1843,7 +1845,7 @@ components:
           schema:
             $ref: '#/components/schemas/Error'
     Conflict:
-      description: Vi phạm quy tắc nghiệp vụ
+      description: Vi phạm quy tắc nghiệp vụ. DUPLICATE_VALUE (409) khi trùng giá trị duy nhất (mã, email, SĐT...), kèm fields; IN_USE, TEACHER_SCHEDULE_CONFLICT, MAX_STUDENTS_TOO_LOW, INVALID_STATUS_TRANSITION...
       content:
         application/json:
           schema:
@@ -1877,6 +1879,13 @@ components:
               example: CLASS_FULL
             message:
               type: string
+            fields:
+              type: array
+              description: Tên các trường sai hoặc bị trùng (VALIDATION_ERROR, DUPLICATE_VALUE)
+              items:
+                type: string
+              example:
+              - code
     PageMeta:
       type: object
       properties:

@@ -9,6 +9,12 @@ import { env } from './config/env.js';
 import { query } from './db/pool.js';
 import { errorHandler, notFoundHandler } from './common/errors.js';
 import { authRouter } from './modules/auth/auth.routes.js';
+import { catalogRouter } from './modules/catalog/catalog.routes.js';
+import { coursesRouter } from './modules/courses/courses.routes.js';
+import { teachersRouter } from './modules/teachers/teachers.routes.js';
+import { studentsRouter } from './modules/students/students.routes.js';
+import { accountsRouter } from './modules/accounts/accounts.routes.js';
+import { classesRouter } from './modules/classes/classes.routes.js';
 
 export function createApp() {
   const app = express();
@@ -27,6 +33,12 @@ export function createApp() {
   });
 
   api.use(authRouter); // API-01..03
+  api.use(accountsRouter); // API-04..06
+  api.use(catalogRouter); // API-07..09
+  api.use(coursesRouter); // API-10..13
+  api.use(teachersRouter); // API-14..16
+  api.use(studentsRouter); // API-23..26
+  api.use(classesRouter); // API-17..22
   // Tuần 5–6: api.use(accountsRouter); api.use(catalogRouter); ... api.use('/agent', agentRouter);
 
   if (fs.existsSync(env.openapiPath)) {

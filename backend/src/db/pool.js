@@ -6,6 +6,9 @@ pg.types.setTypeParser(1700, (v) => (v === null ? null : Number(v)));
 // COUNT(...) trả BIGINT; số lượng nhỏ nên đổi sang Number
 pg.types.setTypeParser(20, (v) => (v === null ? null : Number(v)));
 
+// DATE trả nguyên chuỗi YYYY-MM-DD, không đổi sang Date (tránh lệch múi giờ, vd 2027-01-06 thành 2027-01-05T17:00:00.000Z)
+pg.types.setTypeParser(1082, (v) => v);
+
 export const pool = new pg.Pool({ connectionString: env.databaseUrl, max: 10 });
 
 export const query = (text, params) => pool.query(text, params);

@@ -2,20 +2,32 @@ import jwt from 'jsonwebtoken';
 import { timingSafeEqual } from 'node:crypto';
 import { env } from '../config/env.js';
 import { BusinessError } from '../common/errors.js';
+import { query } from '../db/pool.js';
 
 export const signAccessToken = (account) =>
   jwt.sign({ sub: String(account.id), role: account.role }, env.jwtSecret, { expiresIn: `${env.jwtExpiresHours}h` });
 
-/** Bắt buộc đăng nhập (NV hoặc QTV). Gắn req.user = { id, role }. */
-export function requireStaff(req, res, next) {
+/**
+ * Bắt buộc đăng nhập (NV hoặc QTV). Gắn req.user = { id, role }.
+ * Mỗi yêu cầu đều đọc lại is_active và role từ CSDL: tài khoản bị khóa/xóa thì token cũ vô hiệu,
+ * và quyền lấy từ CSDL chứ không tin role trong token.
+ */
+export async function requireStaff(req, res, next) {
   const [scheme, token] = (req.headers.authorization ?? '').split(' ');
   if (scheme !== 'Bearer' || !token) throw new BusinessError('UNAUTHORIZED', 'Chưa đăng nhập');
+  let payload;
   try {
-    const p = jwt.verify(token, env.jwtSecret);
-    req.user = { id: Number(p.sub), role: p.role };
+    payload = jwt.verify(token, env.jwtSecret);
   } catch {
     throw new BusinessError('UNAUTHORIZED', 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn');
   }
+  const id = Number(payload.sub);
+  const { rows } = Number.isInteger(id)
+    ? await query('SELECT id, role, is_active FROM accounts WHERE id = $1', [id])
+    : { rows: [] };
+  const account = rows[0];
+  if (!account || !account.is_active) throw new BusinessError('UNAUTHORIZED', 'Tài khoản không tồn tại hoặc đã bị khóa');
+  req.user = { id: account.id, role: account.role };
   next();
 }
 

@@ -13,6 +13,7 @@ export const ErrorCode = Object.freeze({
   TEACHER_LANGUAGE_MISMATCH: 422,
   MAX_STUDENTS_TOO_LOW: 409,
   VALIDATION_ERROR: 400,
+  DUPLICATE_VALUE: 409,
   CLASS_NOT_FOUND: 404,
   CONVERSATION_NOT_FOUND: 404,
   IN_USE: 409,
@@ -37,6 +38,16 @@ export class BusinessError extends Error {
 
 export const errorBody = (code, message, extra = {}) => ({ error: { code, message, ...extra } });
 
+const toCamel = (s) => s.replace(/_([a-z0-9])/g, (_, c) => c.toUpperCase());
+
+/** Suy tên trường từ tên constraint của lỗi 23505, dạng <bảng>_<cột>_key. Không đưa giá trị hay câu SQL ra ngoài. */
+function fieldsFromUniqueViolation(err) {
+  let name = String(err.constraint ?? '');
+  if (err.table && name.startsWith(`${err.table}_`)) name = name.slice(err.table.length + 1);
+  name = name.replace(/_(key|idx|pkey)$/, '');
+  return name ? [toCamel(name)] : [];
+}
+
 export function notFoundHandler(req, res) {
   res.status(404).json(errorBody('NOT_FOUND', `Không tìm thấy ${req.method} ${req.path}`));
 }
@@ -48,6 +59,12 @@ export function errorHandler(err, req, res, next) {
   }
   if (err?.type === 'entity.parse.failed') {
     return res.status(400).json(errorBody('VALIDATION_ERROR', 'JSON không hợp lệ'));
+  }
+  if (err?.code === '23505') {
+    return res.status(409).json(errorBody('DUPLICATE_VALUE', 'Giá trị đã tồn tại', { fields: fieldsFromUniqueViolation(err) }));
+  }
+  if (err?.code === '23503') {
+    return res.status(400).json(errorBody('VALIDATION_ERROR', 'Dữ liệu tham chiếu không tồn tại hoặc đang được sử dụng'));
   }
   console.error(err);
   return res.status(500).json(errorBody('INTERNAL_ERROR', 'Lỗi hệ thống'));
