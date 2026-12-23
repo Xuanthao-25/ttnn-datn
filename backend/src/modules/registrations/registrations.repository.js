@@ -1,9 +1,7 @@
+import { REGISTRATION_STATUS_SQL as STATUS } from '../../common/registrationStatus.js';
 import { query } from '../../db/pool.js';
 
 const run = (client, text, params) => (client ?? { query }).query(text, params);
-
-// Trạng thái hiển thị: HOLD đã quá hạn thì coi là EXPIRED dù job chưa chạy (BR-09). Không ghi vào CSDL.
-const STATUS = `CASE WHEN r.status = 'HOLD' AND r.expires_at <= now() THEN 'EXPIRED' ELSE r.status END`;
 
 const REG_COLS = `r.id, r.code, r.student_id, r.class_id, c.code AS class_code, r.source, ${STATUS} AS status,
   r.contact_full_name, r.contact_email, r.hold_at, r.expires_at, r.confirmed_at, r.confirmed_by,

@@ -167,7 +167,7 @@ paths:
       - Accounts
       security:
       - bearerAuth: []
-      description: 'Quyền: QTV.'
+      description: 'FORBIDDEN (403) khi tự khóa chính mình, hoặc khi hạ quyền hay khóa quản trị viên đang hoạt động cuối cùng. Quyền: QTV.'
       parameters:
       - $ref: '#/components/parameters/id'
       requestBody:
@@ -530,7 +530,7 @@ paths:
       - Courses
       security:
       - bearerAuth: []
-      description: 'Quyền: QTV.'
+      description: 'IN_USE (409) khi đổi sang ngôn ngữ khác mà khóa đã có lớp. TEACHER_SCHEDULE_CONFLICT (409) khi totalSessions mới làm trùng lịch giáo viên của lớp chưa CLOSED. Quyền: QTV.'
       parameters:
       - $ref: '#/components/parameters/id'
       requestBody:
@@ -622,7 +622,7 @@ paths:
       - Teachers
       security:
       - bearerAuth: []
-      description: 'Quyền: QTV.'
+      description: 'IN_USE (409) khi ngừng giáo viên hoặc bỏ ngôn ngữ đang dùng ở lớp chưa CLOSED. Quyền: QTV.'
       parameters:
       - $ref: '#/components/parameters/id'
       requestBody:
@@ -646,6 +646,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /classes:
     get:
       operationId: api_17_classes_get_classes
@@ -784,7 +786,7 @@ paths:
       summary: 'API-21: Đổi trạng thái UPCOMING, OPEN, CLOSED'
       tags:
       - Classes
-      description: 'FULL không lưu, được suy ra. INVALID_STATUS_TRANSITION (409). Quyền: NV, QTV.'
+      description: 'FULL không lưu, được suy ra. INVALID_STATUS_TRANSITION (409). Mở lớp (từ UPCOMING hoặc CLOSED) kiểm tra lại giáo viên: ngừng hoạt động VALIDATION_ERROR (400), sai ngôn ngữ TEACHER_LANGUAGE_MISMATCH (422), trùng lịch TEACHER_SCHEDULE_CONFLICT (409). Quyền: NV, QTV.'
       security:
       - bearerAuth: []
       parameters:
@@ -810,6 +812,10 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
   /classes/{id}/registrations:
     get:
       operationId: api_22_classes_get_classes
@@ -818,7 +824,7 @@ paths:
       - Classes
       security:
       - bearerAuth: []
-      description: 'Quyền: NV, QTV.'
+      description: 'Phiếu HOLD quá hạn được trả và lọc như EXPIRED. Quyền: NV, QTV.'
       parameters:
       - $ref: '#/components/parameters/id'
       - name: status
@@ -923,7 +929,7 @@ paths:
       - Students
       security:
       - bearerAuth: []
-      description: 'Quyền: NV, QTV.'
+      description: 'Phiếu HOLD quá hạn được trả là EXPIRED. Quyền: NV, QTV.'
       parameters:
       - $ref: '#/components/parameters/id'
       responses:

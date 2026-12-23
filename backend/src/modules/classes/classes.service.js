@@ -49,7 +49,9 @@ export async function lockAndCheckTeacher(teacherId, languageId, client) {
  * Báo TEACHER_SCHEDULE_CONFLICT nếu giáo viên đã có lớp (không CLOSED, khác lớp excludeClassId) giao cả
  * khoảng ngày, thứ và giờ. Phải gọi sau lockAndCheckTeacher trong cùng giao dịch.
  */
-export async function assertNoTeacherConflict({ teacherId, startDate, totalSessions, schedules, excludeClassId }, client) {
+export async function assertNoTeacherConflict({
+  teacherId, startDate, totalSessions, schedules, excludeClassId, fields = ['teacherId', 'schedules'],
+}, client) {
   const others = await repo.teacherActiveClasses(teacherId, excludeClassId, client);
   if (!others.length) return;
   const all = await repo.schedulesOf(others.map((o) => o.id), client);
@@ -62,15 +64,32 @@ export async function assertNoTeacherConflict({ teacherId, startDate, totalSessi
     };
     if (classesConflict(mine, theirs)) {
       throw new BusinessError('TEACHER_SCHEDULE_CONFLICT', `Giáo viên đã có lớp ${o.code} trùng lịch`,
-        { fields: ['teacherId', 'schedules'], conflictClassCode: o.code });
+        { fields, conflictClassCode: o.code });
     }
+  }
+}
+
+/**
+ * API-13: đổi số buổi làm đổi ngày kết thúc của mọi lớp thuộc khóa, nên kiểm tra lại trùng lịch các lớp chưa CLOSED.
+ * Gọi sau khi đã ghi số buổi mới, trong cùng giao dịch đang khóa dòng khóa học.
+ */
+export async function assertNoConflictForCourse(courseId, totalSessions, client) {
+  const classes = await repo.assignedOpenClassesOfCourse(courseId, client);
+  if (!classes.length) return;
+  await repo.lockTeachers(classes.map((c) => c.teacher_id), client);
+  const all = await repo.schedulesOf(classes.map((c) => c.id), client);
+  for (const c of classes) {
+    await assertNoTeacherConflict({
+      teacherId: c.teacher_id, startDate: c.start_date, totalSessions,
+      schedules: all.filter((s) => s.class_id === c.id).map(toScheduleDto), excludeClassId: c.id, fields: ['totalSessions'],
+    }, client);
   }
 }
 
 /** API-19: tạo lớp và lịch trong một giao dịch, trạng thái ban đầu UPCOMING. */
 export const create = (body) =>
   withTransaction(async (client) => {
-    const course = await repo.findCourse(body.courseId, client);
+    const course = await repo.lockCourseShared(body.courseId, client);
     if (!course) throw new BusinessError('VALIDATION_ERROR', 'Khóa học không tồn tại', { fields: ['courseId'] });
     const data = { teacherId: null, campus: null, ...body };
     if (data.teacherId !== null) {
@@ -108,7 +127,7 @@ export const update = (id, patch) =>
     if (m.mode === 'OFFLINE' && !m.campus) {
       throw new BusinessError('VALIDATION_ERROR', 'Lớp OFFLINE phải có campus', { fields: ['campus'] });
     }
-    const course = await repo.findCourse(m.courseId, client);
+    const course = await repo.lockCourseShared(m.courseId, client);
     if (!course) throw new BusinessError('VALIDATION_ERROR', 'Khóa học không tồn tại', { fields: ['courseId'] });
 
     if (m.maxStudents < (await repo.occupiedSeats(id, client))) {
@@ -142,15 +161,13 @@ export const changeStatus = (id, newStatus) =>
     }
     if (newStatus === 'OPEN') {
       if (cur.teacher_id === null) throw noTeacherForOpen();
-      if (cur.status === 'CLOSED') {
-        // Mở lại lớp đã đóng: lớp CLOSED không được tính khi xét trùng, nên phải kiểm tra lại
-        const course = await repo.findCourse(cur.course_id, client);
-        await lockAndCheckTeacher(cur.teacher_id, course.language_id, client);
-        await assertNoTeacherConflict({
-          teacherId: cur.teacher_id, startDate: cur.start_date, totalSessions: course.total_sessions,
-          schedules: (await repo.schedulesOf([id], client)).map(toScheduleDto), excludeClassId: id,
-        }, client);
-      }
+      // Mở lớp (từ UPCOMING hay CLOSED) đều kiểm tra lại: giáo viên còn hoạt động, đúng ngôn ngữ, không trùng lịch
+      const course = await repo.lockCourseShared(cur.course_id, client);
+      await lockAndCheckTeacher(cur.teacher_id, course.language_id, client);
+      await assertNoTeacherConflict({
+        teacherId: cur.teacher_id, startDate: cur.start_date, totalSessions: course.total_sessions,
+        schedules: (await repo.schedulesOf([id], client)).map(toScheduleDto), excludeClassId: id,
+      }, client);
     }
     await repo.updateStatus(id, newStatus, client);
     return get(id, client);

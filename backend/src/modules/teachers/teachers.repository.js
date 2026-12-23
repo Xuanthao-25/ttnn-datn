@@ -23,6 +23,12 @@ export const findById = async (id, client) =>
 export const lockById = async (id, client) =>
   (await run(client, 'SELECT id FROM teachers WHERE id = $1 FOR UPDATE', [id])).rows[0] ?? null;
 
+/** Ngôn ngữ của các lớp chưa CLOSED mà giáo viên đang được phân công. */
+export const languagesInUse = async (teacherId, client) =>
+  (await run(client, `SELECT DISTINCT p.language_id FROM classes c
+     JOIN courses co ON co.id = c.course_id JOIN programs p ON p.id = co.program_id
+     WHERE c.teacher_id = $1 AND c.status <> 'CLOSED'`, [teacherId])).rows.map((r) => r.language_id);
+
 export const countLanguages = async (ids, client) =>
   (await run(client, 'SELECT count(*) AS n FROM languages WHERE id = ANY($1::int[])', [ids])).rows[0].n;
 

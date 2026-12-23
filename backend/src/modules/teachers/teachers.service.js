@@ -28,15 +28,27 @@ export const create = (body) =>
     return toTeacherDto(await repo.findById(id, client));
   });
 
-/** API-16: trường không gửi thì giữ nguyên; languageIds nếu gửi sẽ thay toàn bộ danh sách. */
+/**
+ * API-16: trường không gửi thì giữ nguyên; languageIds nếu gửi sẽ thay toàn bộ danh sách.
+ * Không cho ngừng giáo viên hoặc bỏ ngôn ngữ đang dùng ở lớp chưa CLOSED (IN_USE). Khóa dòng giáo viên trước khi
+ * đọc, vì phân công lớp (API-19, 20, 21) cũng khóa dòng này.
+ */
 export const update = (id, patch) =>
   withTransaction(async (client) => {
+    if (!(await repo.lockById(id, client))) throw new BusinessError('NOT_FOUND', 'Không tìm thấy giáo viên');
     const cur = await repo.findById(id, client);
-    if (!cur) throw new BusinessError('NOT_FOUND', 'Không tìm thấy giáo viên');
-    await repo.lockById(id, client);
     const merged = toTeacherDto(cur);
     for (const [k, v] of Object.entries(patch)) if (v !== undefined) merged[k] = v;
     if (patch.languageIds) await assertLanguagesExist(patch.languageIds, client);
+
+    const inUse = await repo.languagesInUse(id, client);
+    if (cur.is_active && !merged.isActive && inUse.length) {
+      throw new BusinessError('IN_USE', 'Giáo viên đang được phân công lớp chưa đóng, không thể ngừng hoạt động', { fields: ['isActive'] });
+    }
+    if (inUse.some((l) => cur.language_ids.includes(l) && !merged.languageIds.includes(l))) {
+      throw new BusinessError('IN_USE', 'Ngôn ngữ đang được dùng ở lớp chưa đóng của giáo viên, không thể bỏ', { fields: ['languageIds'] });
+    }
+
     await repo.update(id, merged, client);
     if (patch.languageIds) await repo.replaceLanguages(id, patch.languageIds, client);
     return toTeacherDto(await repo.findById(id, client));

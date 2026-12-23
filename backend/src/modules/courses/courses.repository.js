@@ -31,6 +31,9 @@ export const shareLockProgramLanguage = async (id, client) =>
 export const shareLockLevelLanguage = async (id, client) =>
   (await run(client, 'SELECT language_id FROM levels WHERE id = $1 FOR SHARE', [id])).rows[0]?.language_id ?? null;
 
+export const hasClasses = async (courseId, client) =>
+  (await run(client, 'SELECT 1 FROM classes WHERE course_id = $1 LIMIT 1', [courseId])).rowCount > 0;
+
 export const insert = async (c, client) =>
   (await run(client, `INSERT INTO courses (program_id, level_id, code, name, tuition_fee, total_sessions, session_minutes, description, is_active)
      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)

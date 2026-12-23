@@ -1,5 +1,6 @@
 import { BusinessError } from '../../common/errors.js';
 import { withTransaction } from '../../db/pool.js';
+import { assertNoConflictForCourse } from '../classes/classes.service.js';
 import * as repo from './courses.repository.js';
 
 export const toCourseDto = (c) => ({
@@ -13,7 +14,7 @@ const fromRow = (c) => ({
   totalSessions: c.total_sessions, sessionMinutes: c.session_minutes, description: c.description, isActive: c.is_active,
 });
 
-/** Chương trình và trình độ phải tồn tại và cùng ngôn ngữ. Kiểm tra trên giá trị đã gộp. */
+/** Chương trình và trình độ phải tồn tại và cùng ngôn ngữ. Kiểm tra trên giá trị đã gộp. Trả về id ngôn ngữ. */
 async function assertSameLanguage({ programId, levelId }, client) {
   const programLang = await repo.shareLockProgramLanguage(programId, client);
   if (programLang === null) throw new BusinessError('VALIDATION_ERROR', 'Chương trình không tồn tại', { fields: ['programId'] });
@@ -22,6 +23,7 @@ async function assertSameLanguage({ programId, levelId }, client) {
   if (programLang !== levelLang) {
     throw new BusinessError('VALIDATION_ERROR', 'Chương trình và trình độ phải cùng ngôn ngữ', { fields: ['programId', 'levelId'] });
   }
+  return programLang;
 }
 
 /** API-10 */
@@ -52,6 +54,13 @@ export const update = (id, patch) =>
     if (!cur) throw new BusinessError('NOT_FOUND', 'Không tìm thấy khóa học');
     const merged = fromRow(cur);
     for (const [k, v] of Object.entries(patch)) if (v !== undefined) merged[k] = v;
-    await assertSameLanguage(merged, client);
-    return toCourseDto(await repo.update(id, merged, client));
+    const language = await assertSameLanguage(merged, client);
+    if (merged.programId !== cur.program_id
+      && language !== (await repo.shareLockProgramLanguage(cur.program_id, client))
+      && (await repo.hasClasses(id, client))) {
+      throw new BusinessError('IN_USE', 'Khóa học đã có lớp, không thể đổi sang ngôn ngữ khác', { fields: ['programId', 'levelId'] });
+    }
+    const updated = await repo.update(id, merged, client);
+    if (merged.totalSessions !== cur.total_sessions) await assertNoConflictForCourse(id, merged.totalSessions, client);
+    return toCourseDto(updated);
   });
