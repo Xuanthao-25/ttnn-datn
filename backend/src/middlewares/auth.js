@@ -31,6 +31,15 @@ export async function requireStaff(req, res, next) {
   next();
 }
 
+/**
+ * Đăng nhập không bắt buộc (API-31): không có Authorization thì đi tiếp như khách;
+ * có gửi thì phải hợp lệ như requireStaff, sai thì 401.
+ */
+export function optionalStaff(req, res, next) {
+  if (!req.headers.authorization) return next();
+  return requireStaff(req, res, next);
+}
+
 /** Chỉ QTV. Dùng sau requireStaff. */
 export function requireAdmin(req, res, next) {
   if (req.user?.role !== 'ADMIN') throw new BusinessError('FORBIDDEN', 'Chỉ quản trị viên được thực hiện');
