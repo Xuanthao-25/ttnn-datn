@@ -1,0 +1,87 @@
+# CI cho backend: chạy toàn bộ test (gồm test tích hợp trên PostgreSQL tạm) và thử build Docker image.
+name: Backend CI
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'backend/**'
+      - 'database/**'
+      - 'docs/openapi.yaml'
+      - '.github/workflows/backend-ci.yml'
+  pull_request:
+    paths:
+      - 'backend/**'
+      - 'database/**'
+      - 'docs/openapi.yaml'
+      - '.github/workflows/backend-ci.yml'
+  workflow_dispatch: # cho phép bấm chạy tay trong tab Actions
+
+permissions:
+  contents: read
+
+# Đẩy commit mới lên cùng nhánh thì hủy lần chạy cũ
+concurrency:
+  group: backend-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    services:
+      db:
+        image: postgres:16-alpine
+        env: # CSDL tạm, chỉ sống trong lần chạy CI, nên không cần secret
+          POSTGRES_DB: ttnn_test
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test
+          TZ: Asia/Ho_Chi_Minh
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U test -d ttnn_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Cài thư viện
+        working-directory: backend
+        run: npm ci
+
+      - name: Chạy migration và dữ liệu mẫu (Flyway)
+        run: |
+          docker run --rm --network host \
+            -v "$PWD/database/migrations:/flyway/sql/migrations:ro" \
+            -v "$PWD/database/seed:/flyway/sql/seed:ro" \
+            -e FLYWAY_URL=jdbc:postgresql://localhost:5432/ttnn_test \
+            -e FLYWAY_USER=test \
+            -e FLYWAY_PASSWORD=test \
+            -e FLYWAY_LOCATIONS=filesystem:/flyway/sql/migrations,filesystem:/flyway/sql/seed \
+            flyway/flyway:10-alpine migrate
+
+      - name: Chạy test
+        working-directory: backend
+        env:
+          NODE_ENV: test
+          TEST_DATABASE_URL: postgres://test:test@localhost:5432/ttnn_test
+        run: npm test
+
+  docker:
+    name: Build Docker image
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker build -t ttnn-backend:ci backend
