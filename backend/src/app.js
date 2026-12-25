@@ -15,6 +15,7 @@ import { teachersRouter } from './modules/teachers/teachers.routes.js';
 import { studentsRouter } from './modules/students/students.routes.js';
 import { accountsRouter } from './modules/accounts/accounts.routes.js';
 import { registrationsRouter, publicRegistrationsRouter } from './modules/registrations/registrations.routes.js';
+import { publicRouter } from './modules/public/public.routes.js';
 import { classesRouter } from './modules/classes/classes.routes.js';
 
 export function createApp() {
@@ -40,6 +41,7 @@ export function createApp() {
   api.use(teachersRouter); // API-14..16
   api.use(studentsRouter); // API-23..26
   api.use(classesRouter); // API-17..22
+  api.use(publicRouter); // API-27..30
   api.use(registrationsRouter); // API-31, 33..37
   api.use(publicRegistrationsRouter); // API-32
   // Tuần 5–6: api.use(accountsRouter); api.use(catalogRouter); ... api.use('/agent', agentRouter);

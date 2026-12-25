@@ -5,14 +5,15 @@ const run = (client, text, params) => (client ?? { query }).query(text, params);
 const COLS = `c.id, c.program_id, c.level_id, c.code, c.name, c.tuition_fee, c.total_sessions,
               c.session_minutes, c.description, c.is_active`;
 
-export async function list({ languageId, levelId, isActive, limit, offset }) {
+export async function list({ languageId, levelId, isActive, programType, limit, offset }) {
   const where = `FROM courses c JOIN programs p ON p.id = c.program_id
     WHERE ($1::int IS NULL OR p.language_id = $1)
       AND ($2::int IS NULL OR c.level_id = $2)
-      AND ($3::boolean IS NULL OR c.is_active = $3)`;
-  const params = [languageId ?? null, levelId ?? null, isActive ?? null];
+      AND ($3::boolean IS NULL OR c.is_active = $3)
+      AND ($4::text IS NULL OR p.type = $4)`;
+  const params = [languageId ?? null, levelId ?? null, isActive ?? null, programType ?? null];
   const [items, total] = await Promise.all([
-    query(`SELECT ${COLS} ${where} ORDER BY c.id LIMIT $4 OFFSET $5`, [...params, limit, offset]),
+    query(`SELECT ${COLS} ${where} ORDER BY c.id LIMIT $5 OFFSET $6`, [...params, limit, offset]),
     query(`SELECT count(*) AS n ${where}`, params),
   ]);
   return { rows: items.rows, total: total.rows[0].n };

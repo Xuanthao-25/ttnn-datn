@@ -4,7 +4,7 @@ import { withTransaction } from '../../db/pool.js';
 import { toRegistrationDto } from '../students/students.service.js';
 import * as repo from './classes.repository.js';
 
-const toScheduleDto = (s) => ({ weekday: s.weekday, startTime: s.start_time, endTime: s.end_time });
+export const toScheduleDto = (s) => ({ weekday: s.weekday, startTime: s.start_time, endTime: s.end_time });
 
 export const toClassDto = (c, schedules) => ({
   id: c.id, courseId: c.course_id, teacherId: c.teacher_id, code: c.code, mode: c.mode, campus: c.campus,
