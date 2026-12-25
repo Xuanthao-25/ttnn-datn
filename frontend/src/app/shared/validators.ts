@@ -13,3 +13,11 @@ export const matches =
     pattern.test(normalize(control.value)) ? null : { format: true };
 
 export const phoneValidator = matches(/^(0|\+84)\d{9}$/, cleanPhone);
+
+export const trim = (value: string) => value.trim();
+
+/** Tên người: 2 đến 100 ký tự. */
+export const fullNameValidator = matches(/^.{2,100}$/, trim);
+
+export const emailValidator = matches(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, trim);
+export const optionalEmailValidator = matches(/^$|^[^\s@]+@[^\s@]+\.[^\s@]+$/, trim);

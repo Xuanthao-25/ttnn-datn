@@ -9,7 +9,7 @@ import { MatInput } from '@angular/material/input';
 import { ApiError } from '../core/api-error';
 import { ApiService } from '../core/api.service';
 import { LookupResult } from '../core/models';
-import { cleanPhone, matches, phoneValidator } from '../shared/phone';
+import { cleanPhone, matches, phoneValidator } from '../shared/validators';
 import { StatusBadge } from '../shared/status-badge';
 import { Hero } from './hero';
 

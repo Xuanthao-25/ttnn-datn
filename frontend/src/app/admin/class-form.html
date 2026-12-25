@@ -1,0 +1,167 @@
+<app-dialog-frame [heading]="item ? 'Sửa lớp học' : 'Thêm lớp học'" [busy]="saving()">
+  <form class="form" [formGroup]="form" (ngSubmit)="submit()">
+    @let c = form.controls;
+    <div class="grid">
+      <div class="field">
+        <label for="course">Khóa học *</label>
+        <mat-form-field>
+          <select matNativeControl id="course" formControlName="courseId">
+            <option value="">Chọn khóa học</option>
+            @for (course of courses; track course.id) {
+              <option [value]="course.id">{{ course.name }}</option>
+            }
+          </select>
+          <mat-error>{{ c.courseId.getError('server') ?? 'Vui lòng chọn khóa học.' }}</mat-error>
+        </mat-form-field>
+      </div>
+      <div class="field">
+        <label for="teacher">Giáo viên</label>
+        <mat-form-field>
+          <select matNativeControl id="teacher" formControlName="teacherId">
+            <option value="">Chưa phân công</option>
+            @for (teacher of teachers; track teacher.id) {
+              <option [value]="teacher.id">{{ teacherLabel(teacher) }}</option>
+            }
+          </select>
+          <mat-error>{{ c.teacherId.getError('server') }}</mat-error>
+        </mat-form-field>
+      </div>
+      <div class="field">
+        <label for="code">Mã lớp *</label>
+        <mat-form-field>
+          <input
+            matInput
+            id="code"
+            formControlName="code"
+            maxlength="30"
+            autocomplete="off"
+            placeholder="Ví dụ: HSK1-T246-18"
+            [readonly]="!!item"
+          />
+          @if (item) {
+            <mat-hint>Không đổi mã của lớp đã tạo.</mat-hint>
+          }
+          <mat-error>{{ c.code.getError('server') ?? 'Vui lòng nhập mã lớp.' }}</mat-error>
+        </mat-form-field>
+      </div>
+      <div class="field">
+        <label for="mode">Hình thức *</label>
+        <mat-form-field>
+          <select matNativeControl id="mode" formControlName="mode">
+            @for (mode of modes; track mode.value) {
+              <option [value]="mode.value">{{ mode.label }}</option>
+            }
+          </select>
+        </mat-form-field>
+      </div>
+      @if (c.campus.enabled) {
+        <div class="field">
+          <label for="campus">Cơ sở *</label>
+          <mat-form-field>
+            <input
+              matInput
+              id="campus"
+              formControlName="campus"
+              maxlength="100"
+              autocomplete="off"
+              placeholder="Ví dụ: Cơ sở 1"
+            />
+            <mat-error>{{
+              c.campus.getError('server') ?? 'Lớp học tại trung tâm phải có cơ sở.'
+            }}</mat-error>
+          </mat-form-field>
+        </div>
+      }
+      <div class="field">
+        <label for="start-date">Ngày khai giảng *</label>
+        <mat-form-field>
+          <input matInput id="start-date" type="date" formControlName="startDate" />
+          <mat-error>{{
+            c.startDate.getError('server') ?? 'Vui lòng chọn ngày khai giảng.'
+          }}</mat-error>
+        </mat-form-field>
+      </div>
+      <div class="field">
+        <label for="max-students">Sĩ số *</label>
+        <mat-form-field>
+          <input matInput id="max-students" type="number" min="1" formControlName="maxStudents" />
+          @if (item) {
+            <mat-hint>Đang có {{ item.occupiedSeats }} chỗ đã chiếm.</mat-hint>
+          }
+          <mat-error>{{
+            c.maxStudents.getError('server') ?? 'Sĩ số phải là số nguyên từ 1 trở lên.'
+          }}</mat-error>
+        </mat-form-field>
+      </div>
+    </div>
+
+    <fieldset formArrayName="schedules">
+      <legend>Lịch học hằng tuần *</legend>
+      @for (row of schedules.controls; track row) {
+        <div class="schedule" [formGroupName]="$index">
+          <div class="field">
+            <label [for]="'weekday-' + $index">Thứ</label>
+            <mat-form-field>
+              <select matNativeControl [id]="'weekday-' + $index" formControlName="weekday">
+                @for (day of weekdays; track day.value) {
+                  <option [value]="day.value">{{ day.label }}</option>
+                }
+              </select>
+            </mat-form-field>
+          </div>
+          <div class="field">
+            <label [for]="'start-' + $index">Bắt đầu</label>
+            <mat-form-field>
+              <input matInput [id]="'start-' + $index" type="time" formControlName="startTime" />
+            </mat-form-field>
+          </div>
+          <div class="field">
+            <label [for]="'end-' + $index">Kết thúc</label>
+            <mat-form-field>
+              <input matInput [id]="'end-' + $index" type="time" formControlName="endTime" />
+            </mat-form-field>
+          </div>
+          <button
+            matIconButton
+            type="button"
+            [attr.aria-label]="'Bỏ buổi ' + ($index + 1)"
+            (click)="schedules.removeAt($index)"
+          >
+            <mat-icon>close</mat-icon>
+          </button>
+          @if (submitted() && row.invalid) {
+            <p class="error" role="alert">Nhập đủ giờ, giờ kết thúc phải sau giờ bắt đầu.</p>
+          }
+        </div>
+      }
+      @if (schedules.getError('server'); as message) {
+        <p class="error" role="alert">{{ message }}</p>
+      } @else if (schedules.hasError('overlap')) {
+        <p class="error" role="alert">Các buổi trong cùng một lớp không được chồng giờ nhau.</p>
+      } @else if (submitted() && !schedules.length) {
+        <p class="error" role="alert">Lớp phải có ít nhất một buổi học.</p>
+      }
+      <button
+        matButton="outlined"
+        type="button"
+        class="add"
+        [disabled]="schedules.length >= maxSchedules"
+        (click)="addSchedule()"
+      >
+        <mat-icon>add</mat-icon>Thêm buổi
+      </button>
+    </fieldset>
+
+    @if (error()) {
+      <p class="alert" role="alert"><mat-icon class="icon-sm">error</mat-icon>{{ error() }}</p>
+    }
+    <div class="actions">
+      <button matButton="outlined" type="button" [disabled]="saving()" (click)="ref.close()">
+        Hủy
+      </button>
+      <button matButton="filled" type="submit" [disabled]="saving()" disabledInteractive>
+        {{ saving() ? 'Đang lưu…' : 'Lưu' }}
+      </button>
+    </div>
+  </form>
+</app-dialog-frame>

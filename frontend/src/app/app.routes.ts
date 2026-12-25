@@ -16,6 +16,8 @@ const pending = (path: string, title: string): Route => ({
 /** Các màn quản trị đã làm; mục menu không có ở đây thì hiện trang "đang được xây dựng". */
 const ADMIN_SCREENS: Record<string, Route['loadComponent']> = {
   'phieu-giu-cho': () => import('./admin/registration-list').then((m) => m.RegistrationList),
+  'lop-hoc': () => import('./admin/class-list').then((m) => m.AdminClassList),
+  'hoc-vien': () => import('./admin/student-list').then((m) => m.StudentList),
 };
 
 export const routes: Routes = [

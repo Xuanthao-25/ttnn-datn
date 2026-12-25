@@ -10,8 +10,8 @@ import {
 } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { MatButton, MatIconButton } from '@angular/material/button';
-import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { MatButton } from '@angular/material/button';
+import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIcon } from '@angular/material/icon';
 import { MatInput } from '@angular/material/input';
@@ -19,6 +19,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { ApiError } from '../core/api-error';
 import { ApiService } from '../core/api.service';
 import { Registration, Student } from '../core/models';
+import { DIALOG_SIZE, DialogFrame } from '../shared/dialog-frame';
 import { EmptyState } from '../shared/empty-state';
 import { SOURCE_LABELS, VnTimePipe } from '../shared/labels';
 import { Loading } from '../shared/loading';
@@ -42,32 +43,19 @@ const TITLES: Record<DialogMode, string> = {
 @Component({
   selector: 'app-registration-dialog',
   imports: [
+    DialogFrame,
     EmptyState,
     Loading,
     MatButton,
-    MatDialogModule,
     MatFormFieldModule,
     MatIcon,
-    MatIconButton,
     MatInput,
     ReactiveFormsModule,
     StatusBadge,
     VnTimePipe,
   ],
   template: `
-    <header>
-      <h2 mat-dialog-title>{{ title() }}</h2>
-      <button
-        matIconButton
-        type="button"
-        aria-label="Đóng hộp thoại"
-        [disabled]="saving()"
-        (click)="ref.close()"
-      >
-        <mat-icon>close</mat-icon>
-      </button>
-    </header>
-    <mat-dialog-content>
+    <app-dialog-frame [heading]="title()" [busy]="saving()">
       @if (registration.hasValue()) {
         @let r = registration.value();
         @if (error()) {
@@ -195,28 +183,9 @@ const TITLES: Record<DialogMode, string> = {
       } @else {
         <app-loading />
       }
-    </mat-dialog-content>
+    </app-dialog-frame>
   `,
   styles: `
-    header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 8px 8px 8px 20px;
-      border-bottom: 1px solid var(--app-line);
-    }
-    h2 {
-      padding: 0;
-      font-weight: 700;
-    }
-    h2::before {
-      display: none;
-    }
-    mat-dialog-content.mat-mdc-dialog-content {
-      padding: 20px;
-      letter-spacing: 0;
-    }
     .alert {
       margin-bottom: 16px;
     }
@@ -247,7 +216,7 @@ export class RegistrationDialog {
   private readonly api = inject(ApiService);
   private readonly snackBar = inject(MatSnackBar);
   private readonly data = inject<RegistrationDialogData>(MAT_DIALOG_DATA);
-  protected readonly ref = inject<MatDialogRef<RegistrationDialog>>(MatDialogRef);
+  private readonly ref = inject<MatDialogRef<RegistrationDialog>>(MatDialogRef);
   private readonly noteBox = viewChild<ElementRef<HTMLTextAreaElement>>('noteBox');
 
   /** Phiếu đã đổi trạng thái, trang danh sách cần tải lại. */
@@ -335,4 +304,15 @@ export class RegistrationDialog {
     this.saving.set(saving);
     this.ref.disableClose = saving;
   }
+}
+
+/** Mở hộp thoại phiếu; onChanged chạy khi trạng thái phiếu đổi. */
+export function openRegistration(
+  dialog: MatDialog,
+  data: RegistrationDialogData,
+  onChanged: () => void,
+): void {
+  dialog
+    .open<RegistrationDialog, RegistrationDialogData>(RegistrationDialog, { ...DIALOG_SIZE, data })
+    .componentInstance.changed.subscribe(onChanged);
 }

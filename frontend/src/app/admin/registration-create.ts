@@ -15,10 +15,13 @@ import { ApiService } from '../core/api.service';
 import { ClassItem, EligibilityResult, Page, Registration, Student } from '../core/models';
 import { VnTimePipe } from '../shared/labels';
 import { PageHeader } from '../shared/page-header';
-import { localPhone, matches, phoneValidator } from '../shared/phone';
+import {
+  emailValidator,
+  fullNameValidator,
+  localPhone,
+  phoneValidator,
+} from '../shared/validators';
 import { TOAST } from '../shared/toast';
-
-const trim = (value: string) => value.trim();
 
 /** Tạo phiếu tại quầy: chọn lớp và SĐT, kiểm tra điều kiện (API-31), nhập thông tin rồi tạo (API-35). */
 @Component({
@@ -56,8 +59,8 @@ export class RegistrationCreate {
     phone: ['', phoneValidator],
   });
   protected readonly info = this.fb.group({
-    fullName: ['', matches(/^.{2,100}$/, trim)],
-    email: ['', matches(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, trim)],
+    fullName: ['', fullNameValidator],
+    email: ['', emailValidator],
     verified: [false, Validators.requiredTrue],
   });
 

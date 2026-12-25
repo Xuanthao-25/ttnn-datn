@@ -56,41 +56,41 @@ app-admin-layout {
     font-size: 12px;
     font-weight: 600;
   }
+}
 
-  // Bảng; dưới 1024px mỗi dòng thành một thẻ, tên cột lấy từ data-label
-  .data-table {
-    width: 100%;
-    border-collapse: collapse;
+// Bảng, dùng cả trong hộp thoại; dưới 1024px mỗi dòng thành một thẻ, tên cột lấy từ data-label
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+
+  td {
+    overflow-wrap: anywhere;
+  }
+
+  .muted {
+    color: var(--app-muted);
+  }
+
+  .link {
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--app-primary);
+    font: inherit;
+    font-weight: 600;
     text-align: left;
+    cursor: pointer;
 
-    td {
-      overflow-wrap: anywhere;
-    }
-
-    .muted {
-      color: var(--app-muted);
-    }
-
-    .link {
-      min-height: 44px;
-      padding: 0;
-      border: 0;
-      background: none;
-      color: var(--app-primary);
-      font: inherit;
-      font-weight: 600;
-      text-align: left;
-      cursor: pointer;
-
-      &:hover {
-        text-decoration: underline;
-      }
+    &:hover {
+      text-decoration: underline;
     }
   }
 }
 
 @media (max-width: 1023.98px) {
-  app-admin-layout .data-table {
+  .data-table {
     display: block;
 
     thead {
@@ -142,14 +142,14 @@ app-admin-layout {
     }
 
     .filters .controls {
-      grid-template-columns: 1fr 1fr 1fr auto;
+      grid-template-columns: repeat(var(--filters, 3), minmax(0, 1fr)) auto;
       align-items: end;
     }
   }
 }
 
 @media (min-width: 1024px) {
-  app-admin-layout .data-table {
+  .data-table {
     thead {
       border-block: 1px solid var(--app-line);
       background: #f2f6fb;

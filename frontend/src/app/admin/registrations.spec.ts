@@ -1,18 +1,5 @@
-import { provideHttpClient, withInterceptors } from '@angular/common/http';
-import {
-  HttpTestingController,
-  TestRequest,
-  provideHttpClientTesting,
-} from '@angular/common/http/testing';
-import { TestBed } from '@angular/core/testing';
-import { MATERIAL_ANIMATIONS } from '@angular/material/core';
-import { MatDialog } from '@angular/material/dialog';
-import { Router, provideRouter, withComponentInputBinding } from '@angular/router';
-import { RouterTestingHarness } from '@angular/router/testing';
-import { routes } from '../app.routes';
-import { API_BASE_URL } from '../core/api.config';
-import { authInterceptor } from '../core/auth.interceptor';
-import { TOKEN_KEY } from '../core/auth.service';
+import { TestRequest } from '@angular/common/http/testing';
+import { page, setUpAdminTest } from '../../testing/admin-test';
 import { Role } from '../core/models';
 
 const LIST = '/quan-tri/phieu-giu-cho';
@@ -46,36 +33,20 @@ const classItem = (id: number, code: string, availableSeats: number) => ({
   isFull: availableSeats <= 0,
   status: 'OPEN',
 });
-const page = (items: unknown[], total = items.length, limit = 20) => ({
-  items,
-  meta: { page: 1, limit, total },
-});
 const COUNTS: Record<string, number> = { HOLD: 31, CONFIRMED: 12, CANCELLED: 7, EXPIRED: 4 };
 
-/** Trả lời của Backend giả: dữ liệu, lỗi, hoặc null để giữ yêu cầu lại chưa trả lời. */
-interface ApiFailure {
-  status: number;
-  code: string;
-  message?: string;
-}
-type Reply = ApiFailure | object | null;
-
 describe('Phiếu giữ chỗ', () => {
-  let http: HttpTestingController;
-  let harness: RouterTestingHarness;
+  const { handlers, calls, held, settle, open, keys, body, text, button, click, fill, url } =
+    setUpAdminTest();
   let role: Role;
-  let handlers: Record<string, (req: TestRequest) => Reply>;
-  let calls: { key: string; body: unknown; auth: string | null }[];
-  let held: TestRequest[];
+  const main = () => text('main');
+  const dialog = () => text('app-registration-dialog');
 
-  beforeEach(async () => {
-    sessionStorage.setItem(TOKEN_KEY, 'jwt');
+  beforeEach(() => {
     role = 'STAFF';
-    calls = [];
-    held = [];
-    handlers = {
+    Object.assign(handlers, {
       'GET /api/auth/me': () => ({ id: 1, fullName: 'Nguyễn Minh Tâm', role }),
-      'GET /api/registrations': (req) => {
+      'GET /api/registrations': (req: TestRequest) => {
         const status = req.request.params.get('status');
         if (req.request.params.get('limit') === '1') return page([], COUNTS[status!], 1);
         return page([registration(), registration({ id: 6, code: 'GC-6', status: 'CONFIRMED' })]);
@@ -84,81 +55,8 @@ describe('Phiếu giữ chỗ', () => {
       'GET /api/students/9': () => ({ id: 9, phone: '0901000005' }),
       'GET /api/classes': () => page([classItem(1, 'HSK1-T246-18', 20), classItem(2, 'HSK2', 0)]),
       'GET /api/students': () => page([]),
-    };
-    TestBed.configureTestingModule({
-      providers: [
-        provideRouter(routes, withComponentInputBinding()),
-        provideHttpClient(withInterceptors([authInterceptor])),
-        provideHttpClientTesting(),
-        { provide: API_BASE_URL, useValue: '/api' },
-        // Không có hiệu ứng thì hộp thoại đóng ngay, kết quả test không phụ thuộc tốc độ máy
-        { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
-      ],
     });
-    http = TestBed.inject(HttpTestingController);
-    harness = await RouterTestingHarness.create();
   });
-  afterEach(() => {
-    TestBed.inject(MatDialog).closeAll();
-    sessionStorage.clear();
-  });
-
-  function answer(req: TestRequest, reply: Reply) {
-    if (req.cancelled) return;
-    if (reply === null) held.push(req);
-    else if ('status' in reply && typeof reply.status === 'number') {
-      const { status, code, message = 'Lỗi' } = reply as ApiFailure;
-      if (status === 0) req.error(new ProgressEvent('error'));
-      else req.flush({ error: { code, message } }, { status, statusText: String(status) });
-    } else req.flush(reply);
-  }
-  /** Trả lời mọi yêu cầu tới khi không còn yêu cầu mới. */
-  async function settle() {
-    for (let idle = 0; idle < 4; idle++) {
-      await new Promise((resolve) => setTimeout(resolve));
-      harness.detectChanges();
-      for (const req of http.match(() => true)) {
-        idle = -1;
-        const key = `${req.request.method} ${req.request.url}`;
-        const query = req.request.params.toString();
-        calls.push({
-          key: query ? `${key}?${query}` : key,
-          body: req.request.body,
-          auth: req.request.headers.get('Authorization'),
-        });
-        expect(Object.keys(handlers), key).toContain(key);
-        answer(req, handlers[key](req));
-      }
-    }
-  }
-  async function open(url: string) {
-    const done = harness.navigateByUrl(url);
-    await settle();
-    await done;
-    await settle();
-  }
-  const keys = () => calls.map((c) => c.key);
-  const body = () => document.body;
-  const text = (selector: string) =>
-    body().querySelector(selector)?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
-  const main = () => text('main');
-  const dialog = () => text('app-registration-dialog');
-  const button = (label: string, scope = 'body') =>
-    [...body().querySelectorAll<HTMLElement>(`${scope} button, ${scope} a`)].find(
-      (b) => b.getAttribute('aria-label') === label || b.textContent!.trim().endsWith(label),
-    );
-  async function click(label: string, scope?: string) {
-    const target = button(label, scope);
-    expect(target, label).toBeDefined();
-    target!.click();
-    await settle();
-  }
-  function fill(id: string, value: string) {
-    const input = body().querySelector<HTMLInputElement>(`#${id}`)!;
-    input.value = value;
-    input.dispatchEvent(new Event(input.tagName === 'SELECT' ? 'change' : 'input'));
-  }
-  const url = () => TestBed.inject(Router).url;
 
   describe('Danh sách', () => {
     for (const r of ['STAFF', 'ADMIN'] as const) {
@@ -287,7 +185,7 @@ describe('Phiếu giữ chỗ', () => {
       await open(LIST);
       await click('GC-261218-J9K0');
       await click('Xác nhận', 'app-registration-dialog');
-      calls = [];
+      calls.length = 0;
       await click('Xác nhận', 'app-registration-dialog');
       expect(calls[0]).toMatchObject({
         key: 'POST /api/registrations/5/confirm',
@@ -327,7 +225,7 @@ describe('Phiếu giữ chỗ', () => {
       await open(LIST);
       await click('Xác nhận phiếu GC-261218-J9K0');
       handlers['GET /api/registrations/5'] = () => registration({ status: 'EXPIRED' });
-      calls = [];
+      calls.length = 0;
       await click('Xác nhận', 'app-registration-dialog');
       expect(dialog()).toContain('Phiếu giữ chỗ đã hết hạn');
       expect(dialog()).toContain('Hết hạn');
@@ -493,7 +391,7 @@ describe('Phiếu giữ chỗ', () => {
       tick();
       await submit();
       expect(main()).toContain('Chưa tạo được phiếu. Lớp đã đủ sĩ số');
-      calls = [];
+      calls.length = 0;
       await click('Kiểm tra lại điều kiện');
       expect(keys()).toContain(`POST ${CHECK}`);
       expect(main()).toContain('Kết quả kiểm tra');

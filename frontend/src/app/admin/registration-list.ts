@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, input, viewChild } from '@angular/core';
+import { Component, computed, inject, input, viewChild } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
@@ -13,7 +13,8 @@ import { Loading } from '../shared/loading';
 import { PageHeader } from '../shared/page-header';
 import { Pagination } from '../shared/pagination';
 import { StatusBadge, statusLabel } from '../shared/status-badge';
-import { DialogMode, RegistrationDialog, RegistrationDialogData } from './registration-dialog';
+import { stepBackWhenEmpty } from '../shared/step-back';
+import { DialogMode, openRegistration } from './registration-dialog';
 import { StatusCounts } from './status-counts';
 
 /** Phiếu giữ chỗ (API-33). Bộ lọc nằm trên địa chỉ trang. */
@@ -235,22 +236,11 @@ export class RegistrationList {
   }));
 
   constructor() {
-    // Xử lý xong phiếu cuối cùng của trang cuối thì trang đó hết phiếu: lùi về trang còn phiếu
-    effect(() => {
-      if (!this.registrations.hasValue()) return;
-      const { items, meta } = this.registrations.value();
-      if (!items.length && meta.total) this.goToPage(Math.ceil(meta.total / meta.limit));
-    });
+    stepBackWhenEmpty(this.registrations, (page) => this.goToPage(page));
   }
 
   protected open(registration: Registration, mode: DialogMode = 'details'): void {
-    const ref = this.dialog.open<RegistrationDialog, RegistrationDialogData>(RegistrationDialog, {
-      data: { id: registration.id, mode },
-      width: '640px',
-      maxWidth: 'calc(100vw - 24px)',
-      maxHeight: '90dvh',
-    });
-    ref.componentInstance.changed.subscribe(() => {
+    openRegistration(this.dialog, { id: registration.id, mode }, () => {
       this.registrations.reload();
       this.counts().reload();
     });

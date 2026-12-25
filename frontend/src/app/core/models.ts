@@ -101,6 +101,17 @@ export interface Student {
   createdAt: string;
 }
 
+/** API-14 */
+export interface Teacher {
+  id: number;
+  fullName: string;
+  phone: string | null;
+  email: string | null;
+  bio: string | null;
+  isActive: boolean;
+  languageIds: number[];
+}
+
 export type RegistrationSource = 'AGENT' | 'STAFF';
 
 /** Phiếu giữ chỗ (API-33 đến API-37). Phiếu quá hạn được Backend trả là EXPIRED. */
@@ -122,6 +133,11 @@ export interface Registration {
   cancelReason: string | null;
   conversationId: number | null;
   note: string | null;
+}
+
+/** Hồ sơ học viên kèm lịch sử phiếu (API-24). */
+export interface StudentProfile extends Student {
+  registrations: Registration[];
 }
 
 /** Lớp ở trang công khai (API-29, API-30): luôn đang OPEN, không có courseId. */

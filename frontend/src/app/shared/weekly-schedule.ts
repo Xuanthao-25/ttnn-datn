@@ -2,9 +2,28 @@ import { Component, computed, input } from '@angular/core';
 import { MatIcon } from '@angular/material/icon';
 import { Schedule } from '../core/models';
 
-const WEEKDAYS = [2, 3, 4, 5, 6, 7, 8];
+export const WEEKDAYS = [2, 3, 4, 5, 6, 7, 8];
 const shortName = (day: number) => (day === 8 ? 'CN' : `T${day}`);
-const fullName = (day: number) => (day === 8 ? 'Chủ nhật' : `Thứ ${day}`);
+export const weekdayName = (day: number) => (day === 8 ? 'Chủ nhật' : `Thứ ${day}`);
+
+/** Gộp các buổi cùng giờ, theo thứ tự trong tuần. */
+function groupByTime(schedules: Schedule[]): { time: string; days: number[] }[] {
+  const byTime = new Map<string, number[]>();
+  const sorted = [...schedules].sort(
+    (a, b) => a.weekday - b.weekday || a.startTime.localeCompare(b.startTime),
+  );
+  for (const s of sorted) {
+    const time = `${s.startTime}–${s.endTime}`;
+    byTime.set(time, [...(byTime.get(time) ?? []), s.weekday]);
+  }
+  return [...byTime].map(([time, days]) => ({ time, days }));
+}
+const toLine = (group: { time: string; days: number[] }) =>
+  `${group.days.map(shortName).join(', ')}: ${group.time}`;
+
+/** Lịch dạng chữ, mỗi khung giờ một dòng: "T2, T4, T6: 18:00–19:30". */
+export const scheduleLines = (schedules: Schedule[]): string[] =>
+  groupByTime(schedules).map(toLine);
 
 /** Lịch tuần: 7 ô T2 đến CN, ngày có học được tô màu, giờ học ở dưới. */
 @Component({
@@ -70,20 +89,16 @@ export class WeeklySchedule {
 
   protected readonly days = computed(() => {
     const active = new Set(this.schedules().map((s) => s.weekday));
-    return WEEKDAYS.map((d) => ({ short: shortName(d), full: fullName(d), active: active.has(d) }));
+    return WEEKDAYS.map((d) => ({
+      short: shortName(d),
+      full: weekdayName(d),
+      active: active.has(d),
+    }));
   });
 
-  /** Mọi buổi cùng giờ thì chỉ hiện giờ; khác giờ thì ghi kèm thứ, ví dụ "T2, T4: 18:00–19:30". */
+  /** Mọi buổi cùng giờ thì chỉ hiện giờ, vì các ô phía trên đã cho biết ngày. */
   protected readonly hours = computed(() => {
-    const byTime = new Map<string, number[]>();
-    const sorted = [...this.schedules()].sort(
-      (a, b) => a.weekday - b.weekday || a.startTime.localeCompare(b.startTime),
-    );
-    for (const s of sorted) {
-      const time = `${s.startTime}–${s.endTime}`;
-      byTime.set(time, [...(byTime.get(time) ?? []), s.weekday]);
-    }
-    if (byTime.size <= 1) return [...byTime.keys()];
-    return [...byTime].map(([time, days]) => `${days.map(shortName).join(', ')}: ${time}`);
+    const groups = groupByTime(this.schedules());
+    return groups.length === 1 ? [groups[0].time] : groups.map(toLine);
   });
 }
