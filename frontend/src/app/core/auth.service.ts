@@ -39,6 +39,11 @@ export class AuthService {
     return this.api.patch<void>('/auth/password', { currentPassword, newPassword });
   }
 
+  /** Tài khoản đang đăng nhập vừa được sửa ở trang Tài khoản. */
+  updateAccount(account: Account): void {
+    this._account.set(account);
+  }
+
   /** Xóa phiên trên trình duyệt. Backend không có API đăng xuất. */
   clearSession(): void {
     sessionStorage.removeItem(TOKEN_KEY);

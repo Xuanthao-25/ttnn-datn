@@ -21,3 +21,8 @@ export const fullNameValidator = matches(/^.{2,100}$/, trim);
 
 export const emailValidator = matches(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, trim);
 export const optionalEmailValidator = matches(/^$|^[^\s@]+@[^\s@]+\.[^\s@]+$/, trim);
+
+/** Chuỗi bắt buộc, tính độ dài sau khi bỏ khoảng trắng hai đầu. */
+export const requiredText = (max: number) => matches(new RegExp(`^.{1,${max}}$`), trim);
+
+export const optionalPhoneValidator = matches(/^$|^(0|\+84)\d{9}$/, cleanPhone);

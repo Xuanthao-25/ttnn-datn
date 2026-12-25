@@ -1,10 +1,15 @@
 import { formatDate } from '@angular/common';
 import { Pipe, PipeTransform } from '@angular/core';
-import { ClassMode, ProgramType, RegistrationSource } from '../core/models';
+import { ClassMode, ProgramType, RegistrationSource, Role } from '../core/models';
 
 export const MODE_LABELS: Record<ClassMode, string> = {
   OFFLINE: 'Tại trung tâm',
   ONLINE: 'Trực tuyến',
+};
+
+export const ROLE_LABELS: Record<Role, string> = {
+  STAFF: 'Nhân viên',
+  ADMIN: 'Quản trị viên',
 };
 
 export const SOURCE_LABELS: Record<RegistrationSource, string> = {

@@ -40,6 +40,10 @@ async function open(url: string, role?: Role) {
     await vi.waitFor(() => http.expectOne('/api/auth/me').flush(account(role)));
   }
   await navigation;
+  harness.detectChanges();
+  for (const req of http.match((r) => r.url === '/api/accounts')) {
+    req.flush({ items: [account('ADMIN')], meta: { page: 1, limit: 20, total: 1 } });
+  }
   await harness.fixture.whenStable();
   return {
     harness,

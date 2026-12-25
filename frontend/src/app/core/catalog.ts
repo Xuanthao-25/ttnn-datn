@@ -32,3 +32,9 @@ export function courseTerms(course: Course, catalog: Catalog) {
     language: catalog.languages.find((l) => l.id === program?.languageId),
   };
 }
+
+/** Gom chương trình hoặc trình độ theo ngôn ngữ, dùng cho optgroup của ô chọn. */
+export const groupByLanguage = <T extends { languageId: number }>(catalog: Catalog, items: T[]) =>
+  catalog.languages
+    .map((l) => ({ id: l.id, name: l.name, items: items.filter((i) => i.languageId === l.id) }))
+    .filter((group) => group.items.length);

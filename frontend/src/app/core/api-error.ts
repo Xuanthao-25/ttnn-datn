@@ -11,6 +11,11 @@ export class ApiError extends Error {
     super(message);
     this.name = 'ApiError';
   }
+
+  /** Cùng lỗi, đổi thông báo và tên trường cho hợp với form đang mở. */
+  with(message: string, fields = this.fields): ApiError {
+    return new ApiError(this.status, this.code, message, fields);
+  }
 }
 
 export function toApiError(err: unknown): ApiError {

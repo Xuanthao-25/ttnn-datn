@@ -18,6 +18,10 @@ const ADMIN_SCREENS: Record<string, Route['loadComponent']> = {
   'phieu-giu-cho': () => import('./admin/registration-list').then((m) => m.RegistrationList),
   'lop-hoc': () => import('./admin/class-list').then((m) => m.AdminClassList),
   'hoc-vien': () => import('./admin/student-list').then((m) => m.StudentList),
+  'khoa-hoc': () => import('./admin/course-list').then((m) => m.AdminCourseList),
+  'giao-vien': () => import('./admin/teacher-list').then((m) => m.TeacherList),
+  'danh-muc': () => import('./admin/catalog-page').then((m) => m.CatalogPage),
+  'tai-khoan': () => import('./admin/account-list').then((m) => m.AccountList),
   'cau-hinh': () => import('./admin/settings').then((m) => m.Settings),
   'thong-ke': () => import('./admin/stats').then((m) => m.Stats),
 };
