@@ -53,7 +53,12 @@ export const routes: Routes = [
     path: '',
     loadComponent: publicLayout,
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'lop-dang-mo' },
+      {
+        // Không đặt title: tab chỉ hiện tên trung tâm và layout không hiện đường dẫn
+        path: '',
+        pathMatch: 'full',
+        loadComponent: () => import('./public/home').then((m) => m.Home),
+      },
       {
         path: 'lop-dang-mo',
         title: 'Lớp đang mở',

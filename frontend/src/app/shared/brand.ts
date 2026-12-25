@@ -1,6 +1,6 @@
 import { Component, booleanAttribute, input } from '@angular/core';
 import { MatIcon } from '@angular/material/icon';
-import { APP_NAME } from '../core/page-title.strategy';
+import { CENTER_INFO } from '../core/center-info';
 
 @Component({
   selector: 'app-brand',
@@ -46,5 +46,5 @@ import { APP_NAME } from '../core/page-title.strategy';
 })
 export class Brand {
   readonly small = input(false, { transform: booleanAttribute });
-  protected readonly name = APP_NAME;
+  protected readonly name = CENTER_INFO.name;
 }

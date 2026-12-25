@@ -126,9 +126,8 @@ describe('Trang công khai', () => {
   };
 
   describe('Lớp đang mở', () => {
-    it('trang chủ mở danh sách lớp, hiện đúng thông tin và nhãn "Đủ chỗ"', async () => {
-      await open('/');
-      expect(TestBed.inject(Router).url).toBe('/lop-dang-mo');
+    it('hiện đúng thông tin lớp và nhãn "Đủ chỗ"', async () => {
+      await open('/lop-dang-mo');
       const req = await reply(
         '/api/public/classes',
         page([cls(), cls({ id: 3, availableSeats: 0 })], 8),

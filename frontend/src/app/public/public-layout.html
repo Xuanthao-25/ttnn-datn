@@ -1,6 +1,8 @@
 <header>
   <div class="wrap bar">
-    <a class="home" routerLink="/" aria-label="Trung tâm ngoại ngữ, về trang chủ"><app-brand /></a>
+    <a class="home" routerLink="/" [attr.aria-label]="centerName + ', về trang chủ'"
+      ><app-brand
+    /></a>
     @if (!bare()) {
       <nav class="desktop" aria-label="Điều hướng chính">
         <ng-container [ngTemplateOutlet]="links" />
@@ -34,6 +36,7 @@
     <a
       [routerLink]="item.path"
       routerLinkActive="active"
+      [routerLinkActiveOptions]="{ exact: item.path === '/' }"
       ariaCurrentWhenActive="page"
       (click)="menuOpen.set(false)"
       >{{ item.label }}</a
@@ -41,8 +44,8 @@
   }
 </ng-template>
 
-<main class="wrap" [class.bare]="bare()">
-  @if (!bare()) {
+<main class="wrap" [class.bare]="bare()" [class.no-crumbs]="!title()">
+  @if (!bare() && title()) {
     <nav class="crumbs" aria-label="Đường dẫn">
       <a routerLink="/"><mat-icon class="icon-sm">home</mat-icon>Trang chủ</a>
       <mat-icon class="icon-sm">chevron_right</mat-icon>
@@ -59,6 +62,22 @@
 <footer>
   <div class="wrap foot">
     <app-brand small />
-    <p>© {{ year }} Trung tâm ngoại ngữ</p>
+    @if (contacts.length) {
+      <ul>
+        @for (item of contacts; track item.label) {
+          <li>
+            <mat-icon class="icon-sm">{{ item.icon }}</mat-icon><span class="sr-only"
+              >{{ item.label }}:
+            </span>
+            @if (item.href) {
+              <a [href]="item.href">{{ item.value }}</a>
+            } @else {
+              <span>{{ item.value }}</span>
+            }
+          </li>
+        }
+      </ul>
+    }
+    <p>© {{ year }} {{ centerName }}</p>
   </div>
 </footer>

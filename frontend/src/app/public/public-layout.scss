@@ -107,6 +107,10 @@ main {
   padding-bottom: 32px;
 }
 
+main.no-crumbs {
+  padding-top: 20px;
+}
+
 main.bare {
   display: grid;
   align-content: center;
@@ -151,8 +155,28 @@ footer {
   gap: 12px;
   padding-block: 16px;
 
-  p {
+  p,
+  ul {
     color: var(--app-muted);
+  }
+
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 20px;
+    list-style: none;
+  }
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  a {
+    color: inherit;
   }
 }
 
@@ -166,7 +190,8 @@ footer {
   }
 }
 
-@media (min-width: 768px) {
+// Đủ chỗ cho 4 mục menu và nút đăng nhập trên một dòng
+@media (min-width: 900px) {
   .desktop {
     display: flex;
   }
