@@ -30,6 +30,11 @@
               }
             ],
             "styles": [
+              "@fontsource/roboto/400.css",
+              "@fontsource/roboto/500.css",
+              "@fontsource/roboto/600.css",
+              "@fontsource/roboto/700.css",
+              "material-symbols/outlined.css",
               "src/styles.scss"
             ]
           },

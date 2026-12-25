@@ -254,6 +254,21 @@ dd {
   );
 }
 
+// Biểu tượng là chữ ghép (ví dụ "visibility") do font đổi thành hình. Khi font chưa tải xong hoặc bị lỗi
+// thì ẩn đi, để không hiện thành chữ; ô 24px cố định nên bố cục không xê dịch.
+.material-symbols-outlined {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  overflow: hidden;
+  white-space: nowrap;
+
+  // Lớp icons-ready do core/icon-font.ts gắn khi font đã tải xong
+  html:not(.icons-ready) & {
+    visibility: hidden;
+  }
+}
+
 .mat-icon.icon-sm {
   width: 18px;
   height: 18px;
