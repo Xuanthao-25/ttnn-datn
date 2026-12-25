@@ -17,6 +17,8 @@ import { accountsRouter } from './modules/accounts/accounts.routes.js';
 import { registrationsRouter, publicRegistrationsRouter } from './modules/registrations/registrations.routes.js';
 import { publicRouter } from './modules/public/public.routes.js';
 import { classesRouter } from './modules/classes/classes.routes.js';
+import { settingsRouter } from './modules/settings/settings.routes.js';
+import { statsRouter } from './modules/stats/stats.routes.js';
 
 export function createApp() {
   const app = express();
@@ -44,6 +46,8 @@ export function createApp() {
   api.use(publicRouter); // API-27..30
   api.use(registrationsRouter); // API-31, 33..37
   api.use(publicRegistrationsRouter); // API-32
+  api.use(settingsRouter); // API-44, 45
+  api.use(statsRouter); // API-46
   // Tuần 5–6: api.use(accountsRouter); api.use(catalogRouter); ... api.use('/agent', agentRouter);
 
   if (fs.existsSync(env.openapiPath)) {

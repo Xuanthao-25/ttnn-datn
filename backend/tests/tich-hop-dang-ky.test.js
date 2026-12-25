@@ -254,3 +254,34 @@ test('API-32: tra cứu công khai, che SĐT, cùng một lỗi khi sai, chặn 
     await cleanup([cls], [phone]);
   }
 });
+
+// Nằm ở file này vì API-31 và API-35 bên trên đọc hold_hours; các test trong cùng một file chạy lần lượt.
+test('API-45: đổi hold_hours chỉ áp dụng cho phiếu tạo mới', { skip }, async () => {
+  const app = createApp();
+  const admin = await tokenOf(app, 'admin@trungtam.local', 'Admin@123');
+  const cls = await makeClass('H');
+  const phones = [newPhone(), newPhone(), newPhone()];
+  const put = (value) => request(app).put(`${api}/settings/hold_hours`).set(auth(admin)).send({ value });
+  const hold = async (phone) => {
+    const r = await request(app).post(`${api}/registrations`).set(auth(admin)).send({ classId: cls, student: student(phone) });
+    assert.equal(r.status, 201);
+    return r.body;
+  };
+  const hours = (r) => Math.round((new Date(r.expiresAt) - new Date(r.holdAt)) / 3600000);
+  const { rows: [{ value: original }] } = await pool.query("SELECT value FROM system_settings WHERE key = 'hold_hours'");
+  try {
+    const old = await hold(phones[0]);
+    const max = await put('168');
+    assert.equal(max.status, 200);
+    assert.equal(max.body.key, 'hold_hours');
+    assert.equal(max.body.value, '168');
+    assert.equal(hours(await hold(phones[1])), 168);
+    assert.equal((await put('1')).status, 200);
+    assert.equal(hours(await hold(phones[2])), 1);
+    const again = await request(app).get(`${api}/registrations/${old.id}`).set(auth(admin));
+    assert.equal(again.body.expiresAt, old.expiresAt); // phiếu cũ giữ nguyên hạn
+  } finally {
+    await pool.query("UPDATE system_settings SET value = $1 WHERE key = 'hold_hours'", [original]);
+    await cleanup([cls], phones);
+  }
+});
