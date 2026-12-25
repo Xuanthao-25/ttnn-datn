@@ -26,12 +26,14 @@ export class PublicLayout {
   /** Trang đăng nhập: ẩn menu và đường dẫn. Lấy từ data của route. */
   readonly bare = input(false, { transform: booleanAttribute });
 
-  protected readonly title = inject(PageTitleStrategy).current;
+  private readonly page = inject(PageTitleStrategy);
+  protected readonly title = this.page.current;
+  protected readonly parent = this.page.parent;
   protected readonly menuOpen = signal(false);
   protected readonly year = new Date().getFullYear();
   protected readonly nav = [
     { path: '/khoa-hoc', label: 'Khóa học' },
-    { path: '/', label: 'Lớp đang mở' },
+    { path: '/lop-dang-mo', label: 'Lớp đang mở' },
     { path: '/tra-cuu-phieu', label: 'Tra cứu phiếu' },
   ];
 }

@@ -36,3 +36,71 @@ export interface Schedule {
 
 export type ClassStatus = 'UPCOMING' | 'OPEN' | 'CLOSED';
 export type RegistrationStatus = 'HOLD' | 'CONFIRMED' | 'CANCELLED' | 'EXPIRED';
+export type ClassMode = 'OFFLINE' | 'ONLINE';
+export type ProgramType = 'COMMUNICATION' | 'EXAM_PREP' | 'BUSINESS' | 'KIDS' | 'INTERPRETING';
+
+export interface Language {
+  id: number;
+  code: string;
+  name: string;
+}
+
+export interface Program {
+  id: number;
+  languageId: number;
+  name: string;
+  type: ProgramType;
+}
+
+export interface Level {
+  id: number;
+  languageId: number;
+  code: string;
+  name: string;
+  rankOrder: number;
+}
+
+export interface Course {
+  id: number;
+  programId: number;
+  levelId: number;
+  code: string;
+  name: string;
+  tuitionFee: number;
+  totalSessions: number;
+  sessionMinutes: number;
+  description: string | null;
+  isActive: boolean;
+}
+
+/** Lớp ở trang công khai (API-29, API-30): luôn đang OPEN, không có courseId. */
+export interface PublicClass {
+  id: number;
+  code: string;
+  courseName: string;
+  teacherName: string;
+  mode: ClassMode;
+  campus: string | null;
+  startDate: string;
+  tuitionFee: number;
+  availableSeats: number;
+  schedules: Schedule[];
+}
+
+/** API-31 */
+export interface EligibilityResult {
+  eligible: boolean;
+  reasonCode?: 'CLASS_NOT_OPEN' | 'CLASS_FULL' | 'DUPLICATE_REGISTRATION';
+  availableSeats?: number;
+  holdHours?: number;
+  alternatives?: { id: number; code: string; availableSeats: number }[];
+}
+
+/** API-32. className là mã lớp. */
+export interface LookupResult {
+  code: string;
+  status: RegistrationStatus;
+  className: string;
+  expiresAt: string;
+  maskedPhone: string;
+}

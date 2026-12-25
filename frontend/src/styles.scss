@@ -1,3 +1,4 @@
+@use 'sass:meta';
 @use '@angular/material' as mat;
 
 // Màu lấy từ docs/thiet-ke/README.md, mục 3. Component chỉ dùng biến, không ghi thẳng mã màu.
@@ -221,3 +222,5 @@ dd {
     scroll-behavior: auto !important;
   }
 }
+
+@include meta.load-css('./app/public/public-pages');

@@ -1,0 +1,185 @@
+// Kiểu chung của các trang công khai, nạp trong styles.scss, chỉ có tác dụng trong .theme-public
+.theme-public {
+  .filters {
+    margin-top: 20px;
+    padding: 14px 16px;
+
+    h2 {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      font-size: 16px;
+      font-weight: 700;
+
+      mat-icon {
+        color: var(--app-primary);
+      }
+    }
+
+    .controls {
+      display: grid;
+      gap: 12px;
+    }
+
+    [matButton] {
+      justify-self: start;
+    }
+  }
+
+  .results {
+    margin-top: 20px;
+  }
+
+  .results-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 16px;
+    margin-bottom: 12px;
+    color: var(--app-muted);
+
+    h2 {
+      color: var(--app-ink);
+      font-size: 23px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    strong {
+      color: var(--app-ink);
+    }
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  app-pagination {
+    margin-top: 16px;
+  }
+
+  .item-card {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+    padding: 18px;
+    box-shadow: 0 2px 6px #142b4b06;
+
+    .top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    h3 {
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.25;
+      letter-spacing: -0.015em;
+    }
+
+    .push {
+      margin-top: auto;
+    }
+  }
+
+  .code {
+    color: var(--app-primary);
+    font-weight: 500;
+    letter-spacing: 0.025em;
+  }
+
+  .tag {
+    display: inline-block;
+    padding: 4px 8px;
+    border-radius: var(--app-radius);
+    background: var(--app-soft);
+    color: var(--app-primary);
+    font-size: 12px;
+    font-weight: 500;
+  }
+
+  .facts {
+    display: grid;
+    gap: 10px;
+    color: var(--app-muted);
+    list-style: none;
+
+    li {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+  }
+
+  .panel {
+    padding: 20px;
+    box-shadow: 0 2px 6px #142b4b06;
+
+    > h2 {
+      font-size: 20px;
+      font-weight: 700;
+    }
+  }
+
+  .two-columns {
+    display: grid;
+    gap: 16px;
+    align-items: start;
+    margin-top: 20px;
+  }
+
+  .back {
+    margin-top: 16px;
+  }
+}
+
+@media (min-width: 640px) {
+  .theme-public {
+    .filters {
+      padding-inline: 20px;
+
+      .controls {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .panel {
+      padding: 24px;
+    }
+  }
+}
+
+@media (min-width: 768px) {
+  .theme-public {
+    .grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .two-columns {
+      grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    }
+  }
+}
+
+@media (min-width: 1024px) {
+  .theme-public {
+    .filters .controls {
+      grid-template-columns: 1fr 1fr 1fr auto;
+      align-items: end;
+      gap: 16px;
+    }
+
+    .grid,
+    .two-columns {
+      gap: 20px;
+    }
+  }
+}

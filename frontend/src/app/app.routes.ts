@@ -53,9 +53,34 @@ export const routes: Routes = [
     path: '',
     loadComponent: publicLayout,
     children: [
-      { ...pending('', 'Lớp đang mở'), pathMatch: 'full' },
-      pending('khoa-hoc', 'Khóa học'),
-      pending('tra-cuu-phieu', 'Tra cứu phiếu'),
+      { path: '', pathMatch: 'full', redirectTo: 'lop-dang-mo' },
+      {
+        path: 'lop-dang-mo',
+        title: 'Lớp đang mở',
+        loadComponent: () => import('./public/class-list').then((m) => m.ClassList),
+      },
+      {
+        path: 'lop-dang-mo/:id',
+        title: 'Chi tiết lớp',
+        data: { parent: { label: 'Lớp đang mở', link: '/lop-dang-mo' } },
+        loadComponent: () => import('./public/class-detail').then((m) => m.ClassDetail),
+      },
+      {
+        path: 'khoa-hoc',
+        title: 'Khóa học',
+        loadComponent: () => import('./public/course-list').then((m) => m.CourseList),
+      },
+      {
+        path: 'khoa-hoc/:id',
+        title: 'Chi tiết khóa học',
+        data: { parent: { label: 'Khóa học', link: '/khoa-hoc' } },
+        loadComponent: () => import('./public/course-detail').then((m) => m.CourseDetail),
+      },
+      {
+        path: 'tra-cuu-phieu',
+        title: 'Tra cứu phiếu',
+        loadComponent: () => import('./public/lookup').then((m) => m.Lookup),
+      },
       {
         path: '**',
         title: 'Không tìm thấy trang',

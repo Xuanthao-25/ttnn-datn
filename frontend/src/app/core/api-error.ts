@@ -27,3 +27,7 @@ export function toApiError(err: unknown): ApiError {
   }
   return new ApiError(-1, 'UNKNOWN', 'Đã có lỗi xảy ra. Vui lòng thử lại.');
 }
+
+/** Không có dữ liệu ứng với địa chỉ: id không tồn tại (404) hoặc id không phải số hợp lệ (400). */
+export const isNotFound = (err: unknown): boolean =>
+  err instanceof ApiError && (err.status === 404 || err.status === 400);

@@ -34,7 +34,6 @@
     <a
       [routerLink]="item.path"
       routerLinkActive="active"
-      [routerLinkActiveOptions]="{ exact: item.path === '/' }"
       ariaCurrentWhenActive="page"
       (click)="menuOpen.set(false)"
       >{{ item.label }}</a
@@ -47,6 +46,10 @@
     <nav class="crumbs" aria-label="Đường dẫn">
       <a routerLink="/"><mat-icon class="icon-sm">home</mat-icon>Trang chủ</a>
       <mat-icon class="icon-sm">chevron_right</mat-icon>
+      @if (parent(); as p) {
+        <a [routerLink]="p.link">{{ p.label }}</a>
+        <mat-icon class="icon-sm">chevron_right</mat-icon>
+      }
       <span aria-current="page">{{ title() }}</span>
     </nav>
   }
