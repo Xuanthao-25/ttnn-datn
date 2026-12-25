@@ -1,0 +1,57 @@
+# CI cho frontend: kiểm tra định dạng, build bản production và chạy toàn bộ test.
+name: Frontend CI
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'frontend/**'
+      - '.github/workflows/frontend-ci.yml'
+  pull_request:
+    paths:
+      - 'frontend/**'
+      - '.github/workflows/frontend-ci.yml'
+  workflow_dispatch: # cho phép bấm chạy tay trong tab Actions
+
+permissions:
+  contents: read
+
+# Đẩy commit mới lên cùng nhánh thì hủy lần chạy cũ
+concurrency:
+  group: frontend-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-test:
+    name: Build và test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    defaults:
+      run:
+        working-directory: frontend
+
+    env:
+      NG_CLI_ANALYTICS: 'false' # không để Angular CLI hỏi về thống kê sử dụng
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Cài thư viện
+        run: npm ci
+
+      - name: Kiểm tra định dạng (Prettier)
+        run: npx prettier --check "src/**/*.{ts,html,scss}"
+
+      - name: Build
+        run: npm run build
+
+      # Test chạy trên jsdom, không cần trình duyệt hay backend
+      - name: Chạy test
+        run: npm test -- --watch=false
