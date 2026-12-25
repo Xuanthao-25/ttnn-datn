@@ -18,6 +18,8 @@ const ADMIN_SCREENS: Record<string, Route['loadComponent']> = {
   'phieu-giu-cho': () => import('./admin/registration-list').then((m) => m.RegistrationList),
   'lop-hoc': () => import('./admin/class-list').then((m) => m.AdminClassList),
   'hoc-vien': () => import('./admin/student-list').then((m) => m.StudentList),
+  'cau-hinh': () => import('./admin/settings').then((m) => m.Settings),
+  'thong-ke': () => import('./admin/stats').then((m) => m.Stats),
 };
 
 export const routes: Routes = [

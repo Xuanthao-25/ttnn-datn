@@ -140,6 +140,21 @@ export interface StudentProfile extends Student {
   registrations: Registration[];
 }
 
+/** Cấu hình hệ thống (API-44, API-45). value luôn là chuỗi. */
+export interface Setting {
+  key: string;
+  value: string;
+  description: string | null;
+}
+
+/** API-46. expiredRate từ 0 đến 1. */
+export interface StatsOverview {
+  registrationsByStatus: Partial<Record<RegistrationStatus, number>>;
+  fullClasses: number;
+  expiredRate: number;
+  handedOffConversations: number;
+}
+
 /** Lớp ở trang công khai (API-29, API-30): luôn đang OPEN, không có courseId. */
 export interface PublicClass {
   id: number;
