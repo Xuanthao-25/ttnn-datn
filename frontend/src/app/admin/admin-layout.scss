@@ -1,0 +1,197 @@
+@use '@angular/material' as mat;
+
+:host {
+  display: block;
+  height: 100dvh;
+}
+
+mat-sidenav-container {
+  height: 100%;
+  @include mat.sidenav-overrides(
+    (
+      container-width: 242px,
+      container-shape: 0,
+      container-background-color: #fff,
+      container-divider-color: var(--app-line),
+      content-background-color: var(--app-canvas),
+      content-text-color: var(--app-ink),
+      scrim-color: rgb(16 34 61 / 50%),
+    )
+  );
+}
+
+mat-sidenav {
+  border-right: 1px solid var(--app-line);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  height: 73px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--app-line);
+}
+
+nav {
+  padding: 24px 14px;
+}
+
+.group {
+  margin-bottom: 8px;
+  padding: 0 12px;
+  color: var(--app-muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+
+  &:not(:first-child) {
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 1px solid var(--app-line);
+  }
+}
+
+.link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  margin-bottom: 4px;
+  padding: 0 12px;
+  border-radius: var(--app-radius);
+  color: var(--app-muted);
+  font-weight: 500;
+  text-decoration: none;
+
+  mat-icon {
+    width: 20px;
+    height: 20px;
+    font-size: 20px;
+  }
+
+  &:hover {
+    background: var(--app-canvas);
+    color: var(--app-ink);
+  }
+
+  &.active {
+    background: var(--app-nav-active);
+    color: var(--app-primary);
+    font-weight: 600;
+
+    &::after {
+      content: '';
+      width: 3px;
+      height: 16px;
+      margin-left: auto;
+      border-radius: 3px;
+      background: var(--app-primary);
+    }
+  }
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 73px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--app-line);
+  background: #fff;
+}
+
+.crumbs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.root {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  color: var(--app-muted);
+}
+
+.current {
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--app-radius);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--app-canvas);
+  }
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--app-avatar);
+  color: var(--app-primary);
+  font-weight: 700;
+}
+
+.who {
+  display: none;
+
+  strong,
+  small {
+    display: block;
+  }
+
+  strong {
+    font-weight: 600;
+  }
+
+  small {
+    color: var(--app-muted);
+    font-size: 12px;
+  }
+}
+
+main {
+  max-width: 1540px;
+  margin: 0 auto;
+  padding: 24px 16px 28px;
+}
+
+@media (min-width: 640px) {
+  header {
+    padding: 0 28px;
+  }
+
+  .root {
+    display: inline-flex;
+  }
+
+  .who {
+    display: block;
+  }
+
+  main {
+    padding: 28px;
+  }
+}

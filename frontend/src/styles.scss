@@ -1,12 +1,67 @@
-// Include theming for Angular Material with `mat.theme()`.
-// This Sass mixin will define CSS variables that are used for styling Angular Material
-// components according to the Material 3 design spec.
-// Learn more about theming and how to use it for your application's
-// custom components at https://material.angular.dev/guide/theming
 @use '@angular/material' as mat;
+
+// Màu lấy từ docs/thiet-ke/README.md, mục 3. Component chỉ dùng biến, không ghi thẳng mã màu.
+:root {
+  --app-primary: #005cbb;
+  --app-primary-hover: #004b9a;
+  --app-canvas: #f7f9fc;
+  --app-line: #d7dee8;
+  --app-ink: #152743;
+  --app-muted: #4c5d74;
+  --app-soft: #eaf3ff;
+  --app-soft-line: #d2e3fa;
+  --app-panel: #f3f6fb;
+  --app-idle: #e8edf4;
+  --app-nav-active: #e3efff;
+  --app-avatar: #e4efff;
+  --app-error: #a52230;
+  --app-error-bg: #fceff1;
+  --app-error-line: #efc3ca;
+  --app-radius: 8px;
+
+  // Nhãn trạng thái (nền, chữ)
+  --badge-radius: 999px;
+  --badge-weight: 600;
+  --badge-pending-bg: #fff0dd;
+  --badge-pending-fg: #854600;
+  --badge-success-bg: #e5f5eb;
+  --badge-success-fg: #14633d;
+  --badge-danger-bg: #fdebec;
+  --badge-danger-fg: #a22230;
+  --badge-info-bg: #e6f0fe;
+  --badge-info-fg: #0054a7;
+  --badge-neutral-bg: #ebeff4;
+  --badge-neutral-fg: #475569;
+
+  // Trang hiện tại ở phân trang
+  --page-current-bg: #e8f2ff;
+  --page-current-fg: #005cbb;
+  --page-current-line: #c8ddf8;
+}
+
+// Các giá trị trang công khai khác trang quản trị
+.theme-public {
+  --app-ink: #162741;
+  --app-muted: #475970;
+  --app-primary-hover: #004c9c;
+  --app-error: #a32737;
+
+  --badge-radius: 8px;
+  --badge-weight: 500;
+  --badge-pending-bg: #fcecd7;
+  --badge-success-bg: #e4f4eb;
+  --badge-success-fg: #176542;
+  --badge-danger-bg: #fce9ea;
+  --badge-danger-fg: #a32737;
+
+  --page-current-bg: #005cbb;
+  --page-current-fg: #fff;
+  --page-current-line: #005cbb;
+}
 
 html {
   height: 100%;
+  color-scheme: light;
   @include mat.theme(
     (
       color: (
@@ -17,23 +72,152 @@ html {
       density: 0,
     )
   );
+  @include mat.theme-overrides(
+    (
+      primary: #005cbb,
+      on-surface: #152743,
+      on-surface-variant: #4c5d74,
+      error: #a52230,
+    )
+  );
+  @include mat.button-overrides(
+    (
+      filled-container-height: 44px,
+      filled-container-shape: 8px,
+      outlined-container-height: 44px,
+      outlined-outline-color: #d7dee8,
+      outlined-container-shape: 8px,
+      text-container-height: 44px,
+      text-container-shape: 8px,
+    )
+  );
+  @include mat.menu-overrides(
+    (
+      container-color: #fff,
+      container-shape: 8px,
+    )
+  );
+  @include mat.snack-bar-overrides(
+    (
+      container-color: #183653,
+      container-shape: 8px,
+      supporting-text-color: #fff,
+    )
+  );
+  // Ô nhập cao 44px, nhãn đặt phía trên ô như thiết kế
+  @include mat.form-field-density(-3);
+  @include mat.form-field-overrides(
+    (
+      container-text-size: 14px,
+      container-text-tracking: 0,
+      subscript-text-tracking: 0,
+      outlined-container-shape: 8px,
+      outlined-outline-color: #d7dee8,
+      outlined-hover-outline-color: #005cbb,
+    )
+  );
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
 }
 
 body {
-  // Default the application to a light color theme. This can be changed to
-  // `dark` to enable the dark color theme, or to `light dark` to defer to the
-  // user's system settings.
-  color-scheme: light;
-
-  // Set a default background, font and text colors for the application using
-  // Angular Material's system-level CSS variables. Learn more about these
-  // variables at https://material.angular.dev/guide/system-variables
-  background-color: var(--mat-sys-surface);
-  color: var(--mat-sys-on-surface);
-  font: var(--mat-sys-body-medium);
-
-  // Reset the user agent margin.
   margin: 0;
-  height: 100%;
+  min-height: 100%;
+  background: var(--app-canvas);
+  color: var(--app-ink);
+  font:
+    400 14px/1.5 Roboto,
+    Arial,
+    sans-serif;
 }
-/* You can add global styles to this file, and also import other style files */
+
+h1,
+h2,
+h3,
+p,
+ul,
+dl,
+dd {
+  margin: 0;
+  padding: 0;
+}
+
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--app-primary);
+  outline-offset: 2px;
+}
+
+// Input của Material đã có viền riêng khi được chọn
+.mat-mdc-form-field :focus-visible {
+  outline: none;
+}
+
+.card {
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-radius);
+  background: #fff;
+}
+
+// Biểu mẫu: nhãn trên, ô nhập dưới, lỗi dưới cùng
+.form {
+  display: grid;
+  gap: 16px;
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+
+  > label {
+    font-weight: 500;
+  }
+
+  .mat-mdc-form-field-subscript-wrapper,
+  .mat-mdc-form-field-error-wrapper {
+    padding: 0;
+  }
+}
+
+.alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--app-error-line);
+  border-radius: var(--app-radius);
+  background: var(--app-error-bg);
+  color: var(--app-error);
+
+  .mat-icon {
+    flex: none;
+  }
+}
+
+.mat-icon.icon-sm {
+  width: 18px;
+  height: 18px;
+  font-size: 18px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

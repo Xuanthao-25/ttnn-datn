@@ -1,0 +1,61 @@
+<header>
+  <div class="wrap bar">
+    <a class="home" routerLink="/" aria-label="Trung tâm ngoại ngữ, về trang chủ"><app-brand /></a>
+    @if (!bare()) {
+      <nav class="desktop" aria-label="Điều hướng chính">
+        <ng-container [ngTemplateOutlet]="links" />
+      </nav>
+      <a matButton="outlined" class="staff" routerLink="/dang-nhap">
+        <mat-icon>login</mat-icon>Đăng nhập nhân viên
+      </a>
+      <button
+        matIconButton
+        type="button"
+        class="toggle"
+        [attr.aria-label]="menuOpen() ? 'Đóng menu' : 'Mở menu'"
+        [attr.aria-expanded]="menuOpen()"
+        aria-controls="mobile-menu"
+        (click)="menuOpen.set(!menuOpen())"
+      >
+        <mat-icon>{{ menuOpen() ? 'close' : 'menu' }}</mat-icon>
+      </button>
+    }
+  </div>
+  @if (!bare() && menuOpen()) {
+    <nav id="mobile-menu" class="wrap mobile" aria-label="Điều hướng chính">
+      <ng-container [ngTemplateOutlet]="links" />
+      <a routerLink="/dang-nhap">Đăng nhập nhân viên</a>
+    </nav>
+  }
+</header>
+
+<ng-template #links>
+  @for (item of nav; track item.path) {
+    <a
+      [routerLink]="item.path"
+      routerLinkActive="active"
+      [routerLinkActiveOptions]="{ exact: item.path === '/' }"
+      ariaCurrentWhenActive="page"
+      (click)="menuOpen.set(false)"
+      >{{ item.label }}</a
+    >
+  }
+</ng-template>
+
+<main class="wrap" [class.bare]="bare()">
+  @if (!bare()) {
+    <nav class="crumbs" aria-label="Đường dẫn">
+      <a routerLink="/"><mat-icon class="icon-sm">home</mat-icon>Trang chủ</a>
+      <mat-icon class="icon-sm">chevron_right</mat-icon>
+      <span aria-current="page">{{ title() }}</span>
+    </nav>
+  }
+  <router-outlet />
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <app-brand small />
+    <p>© {{ year }} Trung tâm ngoại ngữ</p>
+  </div>
+</footer>

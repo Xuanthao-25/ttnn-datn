@@ -1,0 +1,109 @@
+section {
+  display: grid;
+  width: 100%;
+  max-width: 900px;
+  margin: 0 auto;
+  overflow: hidden;
+  box-shadow: 0 2px 6px #142b4b06;
+}
+
+.side {
+  display: none;
+}
+
+.main {
+  padding: 24px 20px;
+}
+
+.back {
+  margin-left: -12px;
+}
+
+h1 {
+  margin-top: 8px;
+  font-size: 29px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.025em;
+}
+
+.hint {
+  margin: 8px 0 20px;
+  color: var(--app-muted);
+}
+
+@media (min-width: 640px) {
+  .main {
+    padding: 32px 36px;
+  }
+
+  h1 {
+    font-size: 34px;
+  }
+}
+
+@media (min-width: 768px) {
+  section {
+    grid-template-columns: 2fr 3fr;
+  }
+
+  .side {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 32px;
+    border-right: 1px solid var(--app-soft-line);
+    background: var(--app-soft);
+  }
+}
+
+.kicker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--app-primary);
+  font-weight: 700;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+}
+
+.note {
+  font-size: 16px;
+  font-weight: 500;
+}
+
+// Minh họa đơn giản bằng biểu tượng: vòng tròn, thẻ nhân viên và ổ khóa
+.art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 176px;
+  height: 176px;
+  margin: 0 auto;
+  border: 1px solid #b1cef3;
+  border-radius: 50%;
+  outline: 1px dashed #b7d1f4;
+  outline-offset: 14px;
+  background: #dcebff;
+  color: var(--app-primary);
+
+  > mat-icon {
+    width: 88px;
+    height: 88px;
+    font-size: 88px;
+  }
+
+  span {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    display: grid;
+    place-items: center;
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background: var(--app-primary);
+    color: #fff;
+  }
+}

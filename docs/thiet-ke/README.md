@@ -2,6 +2,17 @@
 
 Mã nguồn trong thư mục này chỉ để **tham khảo thiết kế**, không phải mã của hệ thống. Dữ liệu trong đó là dữ liệu mẫu, chưa gọi API.
 
+## Quy tắc áp dụng cho mọi màn hình
+
+Các quy tắc này được ưu tiên hơn bản thiết kế bên dưới. Giao diện viết bằng Angular 22 và Angular Material trong `frontend/`; không chép React hay Tailwind, không dùng dữ liệu mẫu, mọi dữ liệu lấy từ API.
+
+1. Bỏ các phần chỉ để xem thử: nút "Xem thử vai trò", dòng "Bản xem trước chưa kết nối...", khung "Thử với phiếu mẫu", chữ "Dữ liệu mẫu".
+2. Tên hiển thị là "Trung tâm ngoại ngữ", không dùng "Lingua Center".
+3. Hạn giữ chỗ hiện cả ngày và giờ, theo múi giờ Việt Nam. Trong Angular: `{{ expiresAt | date: 'dd/MM/yyyy HH:mm' : '+0700' }}`.
+4. Bốn ô đếm ở trang Phiếu giữ chỗ lấy `meta.total` của API-33 khi lọc từng trạng thái, không đếm trên các dòng đang hiện.
+5. Trang Lớp học có bộ lọc theo tham số của API-17 (`courseId`, `status`); trang Khóa học theo tham số của API-10 (`languageId`, `levelId`, `isActive`).
+6. Trang Tài khoản có nút Sửa để đổi họ tên và vai trò (API-06).
+
 ## 1. Tình trạng
 
 | Phần | File Figma Make | Thư mục | Tình trạng |
@@ -266,7 +277,7 @@ Thông báo nổi ở góc dưới bên phải, tự ẩn sau 3,4 giây. Thành 
 
 ## 8. Điểm chưa thống nhất giữa hai file thiết kế
 
-- **Tên thương hiệu:** trang công khai ghi "Trung tâm ngoại ngữ", trang quản trị ghi "Lingua Center"; logo cũng khác nhau. **Đã chốt: dùng tên "Lingua Center" cho cả hai.**
+- **Tên thương hiệu:** trang công khai ghi "Trung tâm ngoại ngữ", trang quản trị ghi "Lingua Center"; logo cũng khác nhau. **Đã chốt: dùng tên và logo "Trung tâm ngoại ngữ" cho cả hai.**
 - **Màu:** `ink`, `muted` và màu trạng thái lệch nhau một chút.
 - **Nhãn trạng thái:** trang công khai bo góc 8px, trang quản trị bo tròn.
 - **Phân trang:** công khai 6 khóa mỗi trang, quản trị 5 dòng mỗi trang.

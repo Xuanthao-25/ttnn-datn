@@ -1,0 +1,68 @@
+<mat-sidenav-container>
+  <mat-sidenav
+    #menu
+    [mode]="wide() ? 'side' : 'over'"
+    [opened]="wide()"
+    [disableClose]="wide()"
+    aria-label="Menu quản trị"
+  >
+    <div class="brand"><app-brand /></div>
+    <nav aria-label="Điều hướng chính">
+      @for (group of groups(); track group.title) {
+        <p class="group">{{ group.title }}</p>
+        @for (item of group.items; track item.path) {
+          <a
+            class="link"
+            [routerLink]="item.path"
+            routerLinkActive="active"
+            ariaCurrentWhenActive="page"
+            (click)="wide() || menu.close()"
+          >
+            <mat-icon>{{ item.icon }}</mat-icon>{{ item.label }}
+          </a>
+        }
+      }
+    </nav>
+  </mat-sidenav>
+
+  <mat-sidenav-content>
+    <header>
+      <div class="crumbs">
+        @if (!wide()) {
+          <button matIconButton type="button" aria-label="Mở menu" (click)="menu.open()">
+            <mat-icon>menu</mat-icon>
+          </button>
+        }
+        <span class="root"
+          ><mat-icon class="icon-sm">home</mat-icon>Quản trị<mat-icon class="icon-sm"
+            >chevron_right</mat-icon
+          ></span
+        >
+        <span class="current">{{ title() }}</span>
+      </div>
+
+      @if (account(); as acc) {
+        <button
+          type="button"
+          class="account"
+          [matMenuTriggerFor]="accountMenu"
+          [attr.aria-label]="'Tài khoản ' + acc.fullName + ', ' + roleName()"
+        >
+          <span class="avatar">{{ initials() }}</span>
+          <span class="who"
+            ><strong>{{ acc.fullName }}</strong
+            ><small>{{ roleName() }}</small></span
+          >
+          <mat-icon class="icon-sm">expand_more</mat-icon>
+        </button>
+      }
+      <mat-menu #accountMenu xPosition="before">
+        <a mat-menu-item routerLink="doi-mat-khau"><mat-icon>key</mat-icon>Đổi mật khẩu</a>
+        <button mat-menu-item type="button" (click)="logout()">
+          <mat-icon>logout</mat-icon>Đăng xuất
+        </button>
+      </mat-menu>
+    </header>
+    <main><router-outlet /></main>
+  </mat-sidenav-content>
+</mat-sidenav-container>
