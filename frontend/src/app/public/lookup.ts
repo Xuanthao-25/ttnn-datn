@@ -1,7 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { NonNullableFormBuilder, ReactiveFormsModule, ValidatorFn } from '@angular/forms';
+import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIcon } from '@angular/material/icon';
@@ -9,17 +9,11 @@ import { MatInput } from '@angular/material/input';
 import { ApiError } from '../core/api-error';
 import { ApiService } from '../core/api.service';
 import { LookupResult } from '../core/models';
+import { cleanPhone, matches, phoneValidator } from '../shared/phone';
 import { StatusBadge } from '../shared/status-badge';
 import { Hero } from './hero';
 
 const normalizeCode = (value: string) => value.trim().toUpperCase();
-/** API chỉ nhận chữ số, nên bỏ khoảng trắng, dấu chấm và gạch ngang người dùng gõ thêm. */
-const normalizePhone = (value: string) => value.replace(/[\s.-]/g, '');
-
-const matches =
-  (pattern: RegExp, normalize: (value: string) => string): ValidatorFn =>
-  (control) =>
-    pattern.test(normalize(control.value)) ? null : { format: true };
 
 /** Tra cứu phiếu giữ chỗ bằng mã phiếu và SĐT (API-32). */
 @Component({
@@ -179,7 +173,7 @@ export class Lookup {
 
   protected readonly form = inject(NonNullableFormBuilder).group({
     code: ['', matches(/^GC-\d{6}-[A-Z0-9]{4}$/, normalizeCode)],
-    phone: ['', matches(/^(0|\+84)\d{9}$/, normalizePhone)],
+    phone: ['', phoneValidator],
   });
 
   constructor() {
@@ -196,7 +190,7 @@ export class Lookup {
     this.error.set(null);
     this.loading.set(true);
     const { code, phone } = this.form.getRawValue();
-    const body = { code: normalizeCode(code), phone: normalizePhone(phone) };
+    const body = { code: normalizeCode(code), phone: cleanPhone(phone) };
     this.api.post<LookupResult>('/public/registrations/lookup', body).subscribe({
       next: (result) => {
         this.loading.set(false);

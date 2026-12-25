@@ -1,0 +1,276 @@
+<a matButton class="back" routerLink="/quan-tri/phieu-giu-cho"
+  ><mat-icon>chevron_left</mat-icon>Phiếu giữ chỗ</a
+>
+<app-page-header
+  heading="Tạo phiếu tại quầy"
+  description="Kiểm tra điều kiện đăng ký và tạo phiếu giữ chỗ cho học viên."
+/>
+
+@if (created(); as r) {
+  <section class="card body">
+    <h2 #heading tabindex="-1" class="alert success">
+      <mat-icon>check_circle</mat-icon>Tạo phiếu giữ chỗ thành công
+    </h2>
+    <dl class="details">
+      <div>
+        <dt>Mã phiếu</dt>
+        <dd class="code">{{ r.code }}</dd>
+      </div>
+      <div>
+        <dt>Hạn giữ chỗ</dt>
+        <dd>{{ r.expiresAt | vnTime }}</dd>
+      </div>
+      <div>
+        <dt>Họ tên</dt>
+        <dd>{{ r.contactFullName }}</dd>
+      </div>
+      <div>
+        <dt>Lớp</dt>
+        <dd>{{ r.classCode }}</dd>
+      </div>
+    </dl>
+    <div class="actions">
+      <button matButton="outlined" type="button" (click)="copy(r.code)">
+        <mat-icon>content_copy</mat-icon>Sao chép mã
+      </button>
+      <button matButton="outlined" type="button" (click)="startOver()">Tạo phiếu khác</button>
+      <a matButton="filled" routerLink="/quan-tri/phieu-giu-cho">Về danh sách</a>
+    </div>
+  </section>
+} @else {
+  <section class="card">
+    <ol>
+      @for (name of steps; track name) {
+        @let number = $index + 1;
+        <li
+          [class.current]="step() === number"
+          [attr.aria-current]="step() === number ? 'step' : null"
+        >
+          <span class="number">
+            @if (step() > number) {
+              <mat-icon class="icon-sm">check</mat-icon>
+            } @else {
+              {{ number }}
+            }
+          </span>
+          {{ name }}
+        </li>
+      }
+    </ol>
+
+    <div class="body">
+      @switch (step()) {
+        @case (1) {
+          <h2>Chọn lớp và nhập số điện thoại</h2>
+          @if (classes.error(); as err) {
+            <p class="alert" role="alert">
+              <mat-icon class="icon-sm">error</mat-icon>Không tải được danh sách lớp.
+              {{ err.message }}
+            </p>
+            <button matButton="outlined" type="button" class="start" (click)="classes.reload()">
+              Thử lại
+            </button>
+          }
+          <form class="form" [formGroup]="pick" (ngSubmit)="checkSelected()">
+            <div class="field">
+              <label for="class">Lớp đang mở *</label>
+              <mat-form-field>
+                <select matNativeControl id="class" formControlName="classId">
+                  <option value="">
+                    {{ classes.isLoading() ? 'Đang tải danh sách lớp…' : 'Chọn lớp' }}
+                  </option>
+                  @if (classes.hasValue()) {
+                    @for (c of classes.value(); track c.id) {
+                      <option [value]="c.id">{{ classLabel(c) }}</option>
+                    }
+                  }
+                </select>
+                <mat-error>Vui lòng chọn lớp.</mat-error>
+              </mat-form-field>
+            </div>
+            <div class="field">
+              <label for="phone">Số điện thoại học viên *</label>
+              <mat-form-field>
+                <input
+                  matInput
+                  id="phone"
+                  type="tel"
+                  formControlName="phone"
+                  autocomplete="off"
+                  placeholder="Ví dụ: 0901234567"
+                />
+                <mat-error>Số điện thoại gồm 10 chữ số, bắt đầu bằng 0 hoặc +84.</mat-error>
+              </mat-form-field>
+            </div>
+            <div class="actions between">
+              <a matButton="outlined" routerLink="/quan-tri/phieu-giu-cho">Quay lại</a>
+              <button matButton="filled" type="submit">Kiểm tra điều kiện</button>
+            </div>
+          </form>
+        }
+
+        @case (2) {
+          <h2 #heading tabindex="-1">Kết quả kiểm tra</h2>
+          <dl class="details">
+            <div>
+              <dt>Lớp đã chọn</dt>
+              <dd>{{ className() }}</dd>
+            </div>
+            <div>
+              <dt>Số điện thoại</dt>
+              <dd>{{ target()?.phone }}</dd>
+            </div>
+          </dl>
+          <div role="status">
+            @if (check.isLoading()) {
+              <p class="hint">Đang kiểm tra điều kiện…</p>
+            } @else if (check.error(); as err) {
+              <p class="alert"><mat-icon class="icon-sm">error</mat-icon>{{ err.message }}</p>
+            } @else if (check.hasValue()) {
+              @let result = check.value().result;
+              @if (result.eligible) {
+                <p class="alert success">
+                  <mat-icon class="icon-sm">check_circle</mat-icon>Đủ điều kiện. Lớp còn
+                  {{ result.availableSeats }} chỗ, phiếu được giữ {{ result.holdHours }} giờ.
+                </p>
+              } @else {
+                <p class="alert">
+                  <mat-icon class="icon-sm">info</mat-icon>
+                  @switch (result.reasonCode) {
+                    @case ('CLASS_FULL') {
+                      Lớp đã đủ chỗ.
+                    }
+                    @case ('DUPLICATE_REGISTRATION') {
+                      Học viên đã có phiếu còn hiệu lực ở lớp này.
+                    }
+                    @default {
+                      Lớp hiện không nhận đăng ký.
+                    }
+                  }
+                </p>
+                @if (result.reasonCode === 'CLASS_FULL') {
+                  <h3>Lớp thay thế</h3>
+                  @for (item of result.alternatives; track item.id) {
+                    <div class="alternative">
+                      <div>
+                        <strong>{{ item.code }}</strong>
+                        <p>Còn {{ item.availableSeats }} chỗ</p>
+                      </div>
+                      <button
+                        matButton="outlined"
+                        type="button"
+                        [attr.aria-label]="'Chọn lớp ' + item.code"
+                        (click)="runCheck(item.id)"
+                      >
+                        Chọn lớp này
+                      </button>
+                    </div>
+                  } @empty {
+                    <p class="hint">Không có lớp khác cùng khóa còn chỗ.</p>
+                  }
+                }
+              }
+            }
+          </div>
+          <div class="actions between">
+            <button matButton="outlined" type="button" (click)="backToPick()">Quay lại</button>
+            @if (!check.isLoading()) {
+              @if (check.error()) {
+                <button matButton="filled" type="button" (click)="check.reload()">Thử lại</button>
+              } @else if (check.hasValue() && check.value().result.eligible) {
+                <button matButton="filled" type="button" (click)="enterInfo()">Tiếp tục</button>
+              }
+            }
+          </div>
+        }
+
+        @case (3) {
+          <h2 #heading tabindex="-1">Thông tin học viên</h2>
+          <p class="hint">Lớp {{ className() }} · {{ target()?.phone }}</p>
+          @if (check.hasValue() && check.value().student) {
+            <p class="hint">
+              Số điện thoại này đã có hồ sơ nên thông tin được điền sẵn. Nội dung sửa ở đây chỉ lưu
+              vào phiếu, không đổi hồ sơ học viên.
+            </p>
+          }
+          <form class="form" [formGroup]="info" (ngSubmit)="create()">
+            <div class="field">
+              <label for="full-name">Họ tên *</label>
+              <mat-form-field>
+                <input
+                  matInput
+                  id="full-name"
+                  formControlName="fullName"
+                  autocomplete="off"
+                  maxlength="100"
+                  [readonly]="saving()"
+                />
+                <mat-error>Họ tên phải có từ 2 đến 100 ký tự.</mat-error>
+              </mat-form-field>
+            </div>
+            <div class="field">
+              <label for="email">Email *</label>
+              <mat-form-field>
+                <input
+                  matInput
+                  id="email"
+                  type="email"
+                  formControlName="email"
+                  autocomplete="off"
+                  maxlength="150"
+                  [readonly]="saving()"
+                />
+                <mat-error>Email không đúng định dạng.</mat-error>
+              </mat-form-field>
+            </div>
+            <div>
+              <mat-checkbox formControlName="verified"
+                >Đã xác nhận thông tin với học viên</mat-checkbox
+              >
+              @if (submitted() && info.controls.verified.invalid) {
+                <p class="error" role="alert">
+                  Vui lòng xác nhận thông tin với học viên trước khi tạo phiếu.
+                </p>
+              }
+            </div>
+            @if (error(); as err) {
+              <div class="alert failed" role="alert">
+                <mat-icon class="icon-sm">error</mat-icon>
+                <div>
+                  <p>
+                    <strong>Chưa tạo được phiếu.</strong> {{ err.message }}
+                    @if (err.status === 0) {
+                      Phiếu có thể đã được tạo, hãy kiểm tra lại trước khi tạo tiếp.
+                    }
+                  </p>
+                  @if (needsRecheck(err)) {
+                    <button
+                      matButton="outlined"
+                      type="button"
+                      (click)="runCheck(target()!.classId)"
+                    >
+                      Kiểm tra lại điều kiện
+                    </button>
+                  }
+                </div>
+              </div>
+            }
+            <div class="actions between">
+              <button
+                matButton="outlined"
+                type="button"
+                [disabled]="saving()"
+                (click)="error.set(null); step.set(2)"
+              >
+                Quay lại
+              </button>
+              <button matButton="filled" type="submit" [disabled]="saving()" disabledInteractive>
+                {{ saving() ? 'Đang tạo phiếu…' : 'Tạo phiếu' }}
+              </button>
+            </div>
+          </form>
+        }
+      }
+    </div>
+  </section>
+}

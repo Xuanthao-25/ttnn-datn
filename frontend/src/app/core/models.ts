@@ -73,6 +73,57 @@ export interface Course {
   isActive: boolean;
 }
 
+/** Lớp ở trang quản trị (API-17). isFull do Backend suy ra từ số chỗ. */
+export interface ClassItem {
+  id: number;
+  courseId: number;
+  teacherId: number | null;
+  code: string;
+  mode: ClassMode;
+  campus: string | null;
+  startDate: string;
+  maxStudents: number;
+  status: ClassStatus;
+  isFull: boolean;
+  occupiedSeats: number;
+  availableSeats: number;
+  schedules: Schedule[];
+}
+
+export interface Student {
+  id: number;
+  fullName: string;
+  phone: string;
+  email: string | null;
+  declaredLevelId: number | null;
+  goal: string | null;
+  availabilityNote: string | null;
+  createdAt: string;
+}
+
+export type RegistrationSource = 'AGENT' | 'STAFF';
+
+/** Phiếu giữ chỗ (API-33 đến API-37). Phiếu quá hạn được Backend trả là EXPIRED. */
+export interface Registration {
+  id: number;
+  code: string;
+  studentId: number;
+  classId: number;
+  classCode: string;
+  source: RegistrationSource;
+  status: RegistrationStatus;
+  contactFullName: string;
+  contactEmail: string | null;
+  holdAt: string;
+  expiresAt: string;
+  confirmedAt: string | null;
+  confirmedBy: number | null;
+  cancelledAt: string | null;
+  cancelReason: string | null;
+  conversationId: number | null;
+  note: string | null;
+}
+
 /** Lớp ở trang công khai (API-29, API-30): luôn đang OPEN, không có courseId. */
 export interface PublicClass {
   id: number;

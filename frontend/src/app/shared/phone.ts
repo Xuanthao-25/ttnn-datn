@@ -1,0 +1,15 @@
+import { ValidatorFn } from '@angular/forms';
+
+/** Bỏ khoảng trắng, dấu chấm và gạch ngang người dùng gõ thêm. */
+export const cleanPhone = (value: string) => value.replace(/[\s.-]/g, '');
+
+/** Dạng Backend lưu: +84912345678 thành 0912345678. */
+export const localPhone = (value: string) => cleanPhone(value).replace(/^\+84/, '0');
+
+/** Giá trị sau khi chuẩn hóa phải khớp mẫu. */
+export const matches =
+  (pattern: RegExp, normalize: (value: string) => string): ValidatorFn =>
+  (control) =>
+    pattern.test(normalize(control.value)) ? null : { format: true };
+
+export const phoneValidator = matches(/^(0|\+84)\d{9}$/, cleanPhone);

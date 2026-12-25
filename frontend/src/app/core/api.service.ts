@@ -1,8 +1,9 @@
 import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, catchError, throwError } from 'rxjs';
+import { Observable, catchError, forkJoin, map, of, switchMap, throwError } from 'rxjs';
 import { API_BASE_URL, PUBLIC_REQUEST } from './api.config';
 import { toApiError } from './api-error';
+import { Page } from './models';
 
 export type QueryParams = Record<string, string | number | boolean | null | undefined>;
 
@@ -20,6 +21,24 @@ export class ApiService {
 
   get<T>(path: string, options?: ApiOptions): Observable<T> {
     return this.request<T>('GET', path, undefined, options);
+  }
+
+  /** Lấy hết các trang của một danh sách, dùng cho ô chọn. Mỗi trang 100 dòng, mức tối đa của API. */
+  getAll<T>(path: string, params: QueryParams = {}): Observable<T[]> {
+    const limit = 100;
+    const load = (page: number) => this.get<Page<T>>(path, { params: { ...params, page, limit } });
+    return load(1).pipe(
+      switchMap((first) => {
+        const rest = Array.from(
+          { length: Math.ceil(first.meta.total / limit) - 1 },
+          (_, i) => i + 2,
+        );
+        if (!rest.length) return of(first.items);
+        return forkJoin(rest.map(load)).pipe(
+          map((pages) => [first, ...pages].flatMap((page) => page.items)),
+        );
+      }),
+    );
   }
 
   post<T>(path: string, body: unknown, options?: ApiOptions): Observable<T> {

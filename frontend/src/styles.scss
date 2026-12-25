@@ -98,6 +98,16 @@ html {
       container-shape: 8px,
     )
   );
+  @include mat.dialog-overrides(
+    (
+      container-color: #fff,
+      container-shape: 8px,
+      subhead-size: 20px,
+      subhead-weight: 700,
+      supporting-text-size: 14px,
+      supporting-text-color: var(--app-ink),
+    )
+  );
   @include mat.snack-bar-overrides(
     (
       container-color: #183653,
@@ -198,6 +208,46 @@ dd {
   }
 }
 
+.alert.success {
+  border-color: #b7ddc9;
+  background: #eaf6ef;
+  color: var(--badge-success-fg);
+}
+
+// Danh sách nhãn và giá trị
+.details {
+  display: grid;
+  gap: 16px;
+  padding: 16px;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-radius);
+  background: var(--app-canvas);
+
+  dt {
+    color: var(--app-muted);
+  }
+
+  dd {
+    margin-top: 4px;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (min-width: 640px) {
+  .details {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.danger {
+  @include mat.button-overrides(
+    (
+      filled-container-color: #a52230,
+    )
+  );
+}
+
 .mat-icon.icon-sm {
   width: 18px;
   height: 18px;
@@ -224,3 +274,4 @@ dd {
 }
 
 @include meta.load-css('./app/public/public-pages');
+@include meta.load-css('./app/admin/admin-pages');

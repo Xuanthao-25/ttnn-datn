@@ -13,6 +13,11 @@ const pending = (path: string, title: string): Route => ({
   data: { icon: 'construction', heading: title, message: 'Màn hình này đang được xây dựng.' },
 });
 
+/** Các màn quản trị đã làm; mục menu không có ở đây thì hiện trang "đang được xây dựng". */
+const ADMIN_SCREENS: Record<string, Route['loadComponent']> = {
+  'phieu-giu-cho': () => import('./admin/registration-list').then((m) => m.RegistrationList),
+};
+
 export const routes: Routes = [
   {
     path: 'quan-tri',
@@ -21,9 +26,17 @@ export const routes: Routes = [
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'phieu-giu-cho' },
       ...ADMIN_NAV.map((item) => ({
-        ...pending(item.path, item.label),
+        ...(ADMIN_SCREENS[item.path]
+          ? { path: item.path, title: item.label, loadComponent: ADMIN_SCREENS[item.path] }
+          : pending(item.path, item.label)),
         canActivate: item.adminOnly ? [adminGuard] : [],
       })),
+      {
+        path: 'phieu-giu-cho/tao-moi',
+        title: 'Tạo phiếu tại quầy',
+        loadComponent: () =>
+          import('./admin/registration-create').then((m) => m.RegistrationCreate),
+      },
       {
         path: 'doi-mat-khau',
         title: 'Đổi mật khẩu',

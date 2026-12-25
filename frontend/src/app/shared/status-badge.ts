@@ -23,6 +23,8 @@ const STATUSES = {
 
 export type BadgeStatus = keyof typeof STATUSES;
 
+export const statusLabel = (status: BadgeStatus): string => STATUSES[status][0];
+
 /** Lớp OPEN đã hết chỗ thì hiện "Đủ chỗ"; trạng thái khác giữ nguyên. */
 export const classBadge = (status: ClassStatus, isFull: boolean): BadgeStatus =>
   status === 'OPEN' && isFull ? 'FULL' : status;
